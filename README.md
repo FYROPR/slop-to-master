@@ -1,6 +1,17 @@
 # Slop-to-Master Translator
 
-A **100% local, zero-API-key MCP server and IDE installer** that translates rough, casual ("sloppy") prompts into structured senior-developer **Master Prompt Contracts** right inside **Cursor**, **Claude Code**, **OpenAI Codex**, **VS Code / Copilot**, **Windsurf**, and **Antigravity**—with zero copy-pasting and model-agnostic support (Claude, GPT, Gemini, etc.).
+A **100% local, zero-API-key MCP server and universal IDE installer** that translates rough, casual ("sloppy") prompts into structured senior-developer **Master Prompt Contracts** right inside **Claude Code**, **OpenAI Codex**, **Cursor**, **VS Code / Copilot**, **Windsurf**, and **Antigravity**—with zero copy-pasting and any AI model (Claude, GPT, Gemini, etc.).
+
+## Supported AI Tools (One-Command Setup)
+
+| AI Tool | What `init` Configures Automatically |
+|---|---|
+| **Claude Code** | `.mcp.json` + `CLAUDE.md` |
+| **OpenAI Codex** | `.codex/config.toml` + `AGENTS.md` |
+| **Cursor** | `.cursor/mcp.json` + `.cursor/rules/slop-to-master.mdc` |
+| **VS Code / Copilot** | `.vscode/mcp.json` + `.github/copilot-instructions.md` |
+| **Windsurf** | `.windsurf/mcp_config.json` + `.windsurf/rules/slop-to-master.md` |
+| **Antigravity** | `.antigravity/mcp.json` + `.agents/rules/slop-to-master.md` |
 
 ## How It Works
 
