@@ -171,6 +171,36 @@ const SLOP_RULES: SlopRule[] = [
     penalty: 6,
   },
   {
+    id: "status_dot_pill",
+    severity: "P2",
+    category: "visual",
+    extensions: UI_EXTS,
+    regex: /class(Name)?\s*=\s*["'][^"']*\b(status-dot|live-dot|pulse-dot|status-pill|live-pill|status-badge|animate-pulse)\b[^"']*["']/i,
+    message: "Cliché AI live status-dot pill (e.g. `● OPEN / PREP / LIVE`) detected.",
+    fix: "Replace pulsing status-dot pills with plain, honest typography integrated naturally into the layout.",
+    penalty: 8,
+  },
+  {
+    id: "hero_stat_strip",
+    severity: "P2",
+    category: "visual",
+    extensions: UI_EXTS,
+    regex: /class(Name)?\s*=\s*["'][^"']*\b(hero-stats|hero-meta|hero-metrics|stat-strip|stats-row|metrics-row|meta-strip)\b[^"']*["']/i,
+    message: "Cliché AI 3-or-4-column mini-stat strip detected inside the hero section.",
+    fix: "Remove the boilerplate hero metadata strip; weave real details naturally into the content or product UI.",
+    penalty: 10,
+  },
+  {
+    id: "pure_bw_extremes",
+    severity: "P3",
+    category: "visual",
+    extensions: new Set([".css", ".scss"]),
+    regex: /background(-color)?\s*:\s*(#000000|#000\b|#ffffff|#fff\b)\s*;/i,
+    message: "Raw un-tinted `#000`/`#fff` background detected (per Impeccable craft rules, prefer tinted neutrals).",
+    fix: "Use subtle warm or cool tinted neutrals (or OKLCH) for richer, more natural surface depth.",
+    penalty: 4,
+  },
+  {
     id: "glassmorphism_blur_overuse",
     severity: "P3",
     category: "visual",
@@ -201,6 +231,45 @@ function checkStructuralHeroSlop(content: string, relFile: string, findings: Slo
     });
     penalty += 10;
   }
+
+  // Detect side-by-side dual CTA button pair inside hero-actions / hero-cta
+  const dualCta = /class(Name)?\s*=\s*["'][^"']*\b(hero-actions|hero-cta|hero-buttons)\b[^"']*["'][^>]*>[\s\S]{0,400}<(a|button)\b[\s\S]{0,250}<(a|button)\b/i.exec(
+    content
+  );
+  if (dualCta) {
+    const lineNum = content.slice(0, dualCta.index).split(/\r?\n/).length;
+    findings.push({
+      id: "dual_cta_hero",
+      severity: "P3",
+      category: "visual",
+      file: relFile,
+      line: lineNum,
+      snippet: "Two side-by-side CTA buttons inside hero actions",
+      message: "Default AI dual-button hero pattern (`Primary CTA + Secondary CTA` side-by-side).",
+      fix: "Commit to one clear primary action (or an integrated interactive element) instead of the default 2-button pair.",
+    });
+    penalty += 6;
+  }
+
+  // Detect cards nested inside cards
+  const nestedCard = /class(Name)?\s*=\s*["'][^"']*\bcard\b[^"']*["'][^>]*>[\s\S]{0,500}class(Name)?\s*=\s*["'][^"']*\bcard\b[^"']*["']/i.exec(
+    content
+  );
+  if (nestedCard) {
+    const lineNum = content.slice(0, nestedCard.index).split(/\r?\n/).length;
+    findings.push({
+      id: "nested_cards",
+      severity: "P2",
+      category: "visual",
+      file: relFile,
+      line: lineNum,
+      snippet: "Card container nested inside another card container",
+      message: "Nested card-inside-card anti-pattern detected.",
+      fix: "Flatten the layout using spacing, typography, and subtle dividers instead of boxing cards inside cards.",
+    });
+    penalty += 10;
+  }
+
   return penalty;
 }
 
