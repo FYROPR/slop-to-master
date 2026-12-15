@@ -86,6 +86,8 @@ export interface PromptDiagnostics {
   scopeItems: string[];
   isScopeOverloaded: boolean;
   buzzwordTranslations: BuzzwordTranslation[];
+  explicitAntiSlop: boolean;
+  needsImprovementTriage: boolean;
   extractedSystems: Record<string, string[]>;
 }
 

@@ -178,6 +178,22 @@ describe("translation engine", () => {
     }
   });
 
+  it("translates placebo phrases ('make no mistakes', 'make it 100x better', 'no AI slop') and asks improvement triage", () => {
+    const res = translatePrompt({
+      prompt: "make this landing page 100x better, make no mistakes, make it pop and don't make it AI slop",
+    });
+
+    expect(res.status).toBe("needs_clarification");
+    expect(res.questions.some((q) => q.id === "improvement_focus")).toBe(true);
+    expect(res.diagnostics.explicitAntiSlop).toBe(true);
+    expect(res.diagnostics.needsImprovementTriage).toBe(true);
+    expect(res.masterPrompt).toContain("## ANTI-AI-SLOP GUARDRAILS");
+    expect(res.masterPrompt).toContain("NO DEFAULT AI COLOR CLICHÉS");
+    expect(res.masterPrompt).toContain("NO TUTORIAL COMMENTS OR LOG EMOJIS");
+    expect(res.masterPrompt).toContain("NO AI MARKETING BUZZWORDS");
+    expect(res.masterPrompt).toContain("make no mistakes / zero bugs (placebo phrase)");
+  });
+
   it("marks already-clear prompts as already_clear without blocking", () => {
     const repoDir = makeTempDir("stm-clear-");
     fs.writeFileSync(

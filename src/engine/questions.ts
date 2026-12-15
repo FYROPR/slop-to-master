@@ -35,6 +35,27 @@ export function detectClarifyingQuestions(
     }
   }
 
+  // Priority 1B: Vague upgrade / "make it 100x better" triage question
+  if (diagnostics.needsImprovementTriage) {
+    const specifiesWhatToImprove =
+      /\b(slow|latency|bundle|layout|color|font|contrast|bug|crash|test|security|mobile|responsive|copy|wording|spacing)\b/i.test(
+        lower
+      );
+    if (!specifiesWhatToImprove) {
+      pushIfUnanswered({
+        id: "improvement_focus",
+        question: "What specifically feels weak or needs the biggest upgrade right now?",
+        options: [
+          "Visual design & polish (less generic/AI-slop, better layout, typography & contrast)",
+          "UX & functionality (smoother flow, missing features, better edge-case handling)",
+          "Code quality & speed (cleaner structure, faster performance, fewer bugs)",
+          "All of the above — audit it first and tell me the top 3 concrete fixes before editing",
+        ],
+        reason: "Phrases like 'make it 100x better' don't tell the AI what's actually wrong; picking a target produces real upgrades instead of random bloat.",
+      });
+    }
+  }
+
   // Priority 2: Scope overload vertical-slice lock
   if (diagnostics.isScopeOverloaded) {
     const isGame = archetype === "game";

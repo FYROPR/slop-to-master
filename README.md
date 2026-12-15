@@ -52,8 +52,10 @@ node dist/index.js doctor --dir "C:\path\to\your\project"
 
 ## Free vs. Pro Tier (16 Specialized Playbooks)
 
-### Free (Always Included — 6 Core Coding Playbooks)
+### Free (Always Included — 6 Core Coding Playbooks + Anti-AI-Slop Engine)
 - `greenfield` · `feature` · `ui` · `bugfix` · `api` · `refactor`
+- **Built-In Anti-AI-Slop Guardrails:** Automatically bans telltale AI clichés (purple/indigo neon gradients, cookie-cutter 3-card icon grids, buzzword copy like *"delve / elevate / seamless / unlock"*, tutorial comments, log emojis, premature abstractions, and hollow tests).
+- **Placebo-Phrase Translator:** Catches ineffective prompt habits (*"make no mistakes"*, *"make it 100x better"*, *"act as a 10x expert"*, *"make it pop"*, *"production ready"*) and converts them into concrete verification gates or asks targeted diagnostic questions about what actually needs improving.
 - Fast secret-safe workspace scanner, clarity scorer (`0–100`), contradiction & scope-overload detection, and universal 6-IDE auto-installer.
 
 ### Pro (License Key — 10 High-Impact Pro Packs)

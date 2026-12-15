@@ -9,6 +9,7 @@ import type {
   TranslationResult,
   WorkspaceContext,
 } from "../types.js";
+import { getAntiSlopChecklist } from "./antislop.js";
 import { analyzeClarity, classifyArchetype } from "./classifier.js";
 import { diagnosePrompt } from "./diagnostics.js";
 import { getPlatformArchitectureSpecs, getSelfAuditRubric, isProArchetype, PLAYBOOKS } from "./playbooks.js";
@@ -108,6 +109,7 @@ function buildMasterPromptContract(
   const verifyCommands = formatVerifyCommands(workspace, playbook.id, diagnostics);
   const platformSpecs = getPlatformArchitectureSpecs(diagnostics.platform);
   const selfAudit = getSelfAuditRubric(playbook.id, diagnostics.platform);
+  const antiSlopRules = getAntiSlopChecklist(playbook.id, diagnostics.explicitAntiSlop);
 
   const sections: string[] = [
     `# MASTER PROMPT CONTRACT`,
@@ -185,6 +187,9 @@ function buildMasterPromptContract(
     ``,
     `## SENIOR-DEV ENGINEERING CHECKLIST`,
     ...playbook.seniorChecklist.map((item) => `- ${item}`),
+    ``,
+    `## ANTI-AI-SLOP GUARDRAILS (NO GENERIC AI OUTPUT)`,
+    ...antiSlopRules.map((item) => `- ${item}`),
     ``,
     `## CONSTRAINTS`,
     ...playbook.defaultConstraints.map((item) => `- ${item}`),

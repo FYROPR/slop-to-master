@@ -5,6 +5,7 @@ import type {
   PromptDiagnostics,
   WorkspaceContext,
 } from "../types.js";
+import { detectPlaceboPhrases } from "./antislop.js";
 
 export function detectPlatform(prompt: string, workspace: WorkspaceContext): DomainPlatform {
   const lower = prompt.toLowerCase();
@@ -240,7 +241,15 @@ export function diagnosePrompt(prompt: string, workspace: WorkspaceContext): Pro
   const contradictions = detectContradictions(prompt, platform);
   const scopeItems = detectScopeItems(prompt);
   const isScopeOverloaded = scopeItems.length >= 4;
-  const buzzwordTranslations = translateBuzzwords(prompt, platform);
+  const domainBuzzwords = translateBuzzwords(prompt, platform);
+  const placeboMatches = detectPlaceboPhrases(prompt);
+  const explicitAntiSlop = placeboMatches.some((m) => m.id === "no_ai_slop");
+  const needsImprovementTriage = placeboMatches.some((m) => Boolean(m.triggersTriageQuestion));
+
+  const buzzwordTranslations: BuzzwordTranslation[] = [
+    ...placeboMatches.map(({ phrase, engineeringMeaning }) => ({ phrase, engineeringMeaning })),
+    ...domainBuzzwords,
+  ];
   const extractedSystems = extractSystems(prompt);
 
   return {
@@ -249,6 +258,8 @@ export function diagnosePrompt(prompt: string, workspace: WorkspaceContext): Pro
     scopeItems,
     isScopeOverloaded,
     buzzwordTranslations,
+    explicitAntiSlop,
+    needsImprovementTriage,
     extractedSystems,
   };
 }
