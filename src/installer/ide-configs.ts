@@ -14,16 +14,40 @@ When the user sends a short, casual, vague, or underspecified coding request (e.
 3. Once the status is \`ready\` (or \`already_clear\`), execute the Master Prompt Contract end-to-end—inspecting existing files first, implementing cleanly, and running the \`VERIFY\` checks before reporting back.
 4. Skip \`translate_prompt\` for simple factual questions or already-detailed specs that explicitly name target files, constraints, and verification steps.`;
 
-function ensureDir(filePath: string): void {
+function assertSafeTargetPath(baseDir: string, targetFile: string): void {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(targetFile);
+  const sep = path.sep;
+  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep)) {
+    throw new Error(`Refused to write outside target workspace: ${resolvedTarget}`);
+  }
+  // Refuse to write through any symbolic link (prevents symlink overwrite attacks)
+  let current = resolvedTarget;
+  while (current !== resolvedBase) {
+    if (fs.existsSync(current)) {
+      const stat = fs.lstatSync(current);
+      if (stat.isSymbolicLink()) {
+        throw new Error(`Refused to write through symbolic link: ${current}`);
+      }
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+}
+
+function ensureDir(baseDir: string, filePath: string): void {
+  assertSafeTargetPath(baseDir, filePath);
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
 }
 
 function upsertJsonMcpConfig(
+  baseDir: string,
   filePath: string,
   rootKey: "mcpServers" | "servers",
   serverEntry: Record<string, unknown>
 ): "created" | "updated" | "unchanged" {
-  ensureDir(filePath);
+  ensureDir(baseDir, filePath);
   const existed = fs.existsSync(filePath);
 
   let data: Record<string, unknown> = {};
@@ -35,8 +59,9 @@ function upsertJsonMcpConfig(
         data = parsed as Record<string, unknown>;
       }
     } catch {
-      // Preserve corrupted file by backing it up before replacing
-      fs.copyFileSync(filePath, `${filePath}.bak`);
+      const bakPath = `${filePath}.bak`;
+      assertSafeTargetPath(baseDir, bakPath);
+      fs.copyFileSync(filePath, bakPath);
       data = {};
     }
   }
@@ -54,12 +79,12 @@ function upsertJsonMcpConfig(
 
   existingMap["slop-to-master"] = serverEntry;
   data[rootKey] = existingMap;
-  fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
   return existed ? "updated" : "created";
 }
 
-function upsertMarkedMarkdown(filePath: string, blockContent: string): "created" | "updated" | "unchanged" {
-  ensureDir(filePath);
+function upsertMarkedMarkdown(baseDir: string, filePath: string, blockContent: string): "created" | "updated" | "unchanged" {
+  ensureDir(baseDir, filePath);
   const markedBlock = `${MARKER_START}\n${blockContent}\n${MARKER_END}`;
 
   if (!fs.existsSync(filePath)) {
@@ -86,8 +111,8 @@ function upsertMarkedMarkdown(filePath: string, blockContent: string): "created"
   return "updated";
 }
 
-function writeExactFile(filePath: string, content: string): "created" | "updated" | "unchanged" {
-  ensureDir(filePath);
+function writeExactFile(baseDir: string, filePath: string, content: string): "created" | "updated" | "unchanged" {
+  ensureDir(baseDir, filePath);
   if (fs.existsSync(filePath)) {
     const existing = fs.readFileSync(filePath, "utf8");
     if (existing === content) return "unchanged";
@@ -118,7 +143,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: mcpPath,
-        action: upsertJsonMcpConfig(mcpPath, "mcpServers", stdioEntry),
+        action: upsertJsonMcpConfig(resolvedDir, mcpPath, "mcpServers", stdioEntry),
         description: "Registered slop-to-master MCP server for Cursor",
       });
 
@@ -135,7 +160,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: rulePath,
-        action: writeExactFile(rulePath, cursorRule),
+        action: writeExactFile(resolvedDir, rulePath, cursorRule),
         description: "Installed always-on Cursor auto-trigger rule",
       });
     } else if (ide === "claude") {
@@ -143,7 +168,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: mcpPath,
-        action: upsertJsonMcpConfig(mcpPath, "mcpServers", stdioEntry),
+        action: upsertJsonMcpConfig(resolvedDir, mcpPath, "mcpServers", stdioEntry),
         description: "Registered slop-to-master MCP server for Claude Code",
       });
 
@@ -151,7 +176,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: claudeMdPath,
-        action: upsertMarkedMarkdown(claudeMdPath, AUTO_TRIGGER_RULE_BODY),
+        action: upsertMarkedMarkdown(resolvedDir, claudeMdPath, AUTO_TRIGGER_RULE_BODY),
         description: "Added slop-to-master auto-trigger section to CLAUDE.md",
       });
     } else if (ide === "vscode") {
@@ -159,7 +184,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: mcpPath,
-        action: upsertJsonMcpConfig(mcpPath, "servers", {
+        action: upsertJsonMcpConfig(resolvedDir, mcpPath, "servers", {
           type: "stdio",
           ...stdioEntry,
         }),
@@ -170,7 +195,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: copilotPath,
-        action: upsertMarkedMarkdown(copilotPath, AUTO_TRIGGER_RULE_BODY),
+        action: upsertMarkedMarkdown(resolvedDir, copilotPath, AUTO_TRIGGER_RULE_BODY),
         description: "Added slop-to-master auto-trigger section to Copilot instructions",
       });
     } else if (ide === "antigravity") {
@@ -178,7 +203,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: mcpPath,
-        action: upsertJsonMcpConfig(mcpPath, "mcpServers", stdioEntry),
+        action: upsertJsonMcpConfig(resolvedDir, mcpPath, "mcpServers", stdioEntry),
         description: "Registered slop-to-master MCP server for Antigravity",
       });
 
@@ -186,7 +211,7 @@ export function installForIdes(
       actions.push({
         ide,
         filePath: rulePath,
-        action: writeExactFile(rulePath, `${AUTO_TRIGGER_RULE_BODY}\n`),
+        action: writeExactFile(resolvedDir, rulePath, `${AUTO_TRIGGER_RULE_BODY}\n`),
         description: "Installed Antigravity auto-trigger rule",
       });
     }

@@ -24,15 +24,37 @@ const IGNORED_DIRS = new Set([
 
 const SECRET_PATTERNS: RegExp[] = [
   /^\.env(\..+)?$/i,
+  /^\.npmrc$/i,
+  /^\.pypirc$/i,
+  /^\.netrc$/i,
+  /^\.git-credentials$/i,
   /\.pem$/i,
   /\.key$/i,
   /\.p12$/i,
   /\.pfx$/i,
+  /\.jks$/i,
+  /\.keystore$/i,
+  /\.kubeconfig$/i,
   /id_rsa/i,
   /id_ed25519/i,
   /credentials/i,
-  /secrets?\.(json|ya?ml|toml|txt|env)$/i,
+  /service[-_]?account.*\.json$/i,
+  /(api[-_]?key|auth[-_]?token|secrets?)\.(json|ya?ml|toml|txt|env)$/i,
 ];
+
+const SENSITIVE_DIR_SEGMENTS = new Set([
+  ".ssh",
+  ".gnupg",
+  ".aws",
+  ".azure",
+  ".kube",
+  ".docker",
+  ".gemini",
+  "programdata",
+  "keychains",
+  "system32",
+  "syswow64",
+]);
 
 // Files that indicate an Electron/IDE installation directory rather than a user's project
 const HOST_APP_MARKERS = new Set([
@@ -46,9 +68,61 @@ const HOST_APP_MARKERS = new Set([
 
 const MAX_DEPTH = 3;
 const MAX_ENTRIES = 200;
+const MAX_MANIFEST_BYTES = 64 * 1024; // 64 KB cap for package.json / manifests
+
+export function sanitizeSingleLine(input: string, maxLen = 120): string {
+  return input
+    .replace(/[`\r\n]+/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, maxLen);
+}
 
 export function isSecretFile(fileName: string): boolean {
   return SECRET_PATTERNS.some((pattern) => pattern.test(fileName));
+}
+
+export function isSensitiveDirectory(dirPath: string): boolean {
+  const normalized = path.resolve(dirPath).replace(/\\/g, "/").toLowerCase();
+  const segments = normalized.split("/").filter(Boolean);
+  if (segments.some((seg) => SENSITIVE_DIR_SEGMENTS.has(seg))) return true;
+  // Block OS root directories (e.g. C:\, /) and /etc, /proc, /sys, /var/run
+  if (segments.length <= 1 && (/^[a-z]:$/i.test(segments[0] ?? "") || normalized === "/")) return true;
+  if (
+    normalized.startsWith("/etc") ||
+    normalized.startsWith("/proc") ||
+    normalized.startsWith("/sys") ||
+    normalized.startsWith("/root")
+  ) {
+    return true;
+  }
+  if (/^[a-z]:\/windows(\/|$)/i.test(normalized)) return true;
+  if (/\/appdata\/roaming(\/|$)/i.test(normalized)) return true;
+  if (/\/appdata\/local\/(microsoft|google|chromium|brave|firefox|1password|bitwarden)(\/|$)/i.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
+export function isPathWithinAllowedRoots(dirPath: string, allowedRootsEnv?: string): boolean {
+  const raw = allowedRootsEnv ?? process.env.SLOP_TO_MASTER_ALLOWED_ROOTS;
+  if (!raw || !raw.trim()) return true;
+
+  const target = path.resolve(dirPath).toLowerCase();
+  const sep = path.sep.toLowerCase();
+  const roots = raw
+    .split(path.delimiter)
+    .map((r) => r.trim())
+    .filter(Boolean)
+    .map((r) => {
+      try {
+        return fs.realpathSync(path.resolve(r)).toLowerCase();
+      } catch {
+        return path.resolve(r).toLowerCase();
+      }
+    });
+
+  return roots.some((root) => target === root || target.startsWith(root.endsWith(sep) ? root : root + sep));
 }
 
 function isHostInstallDirectory(dir: string): boolean {
@@ -64,31 +138,34 @@ function isHostInstallDirectory(dir: string): boolean {
   }
 }
 
-function safeReadJson(filePath: string): Record<string, unknown> | null {
+function safeReadRegularFile(filePath: string, maxBytes = MAX_MANIFEST_BYTES): string | null {
   try {
-    if (!fs.existsSync(filePath)) return null;
-    const raw = fs.readFileSync(filePath, "utf8");
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
+    const stat = fs.lstatSync(filePath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > maxBytes) {
+      return null;
     }
-    return null;
+    const fd = fs.openSync(filePath, "r");
+    try {
+      const buffer = Buffer.alloc(Math.min(stat.size, maxBytes));
+      const bytesRead = fs.readSync(fd, buffer, 0, buffer.length, 0);
+      return buffer.subarray(0, bytesRead).toString("utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
   } catch {
     return null;
   }
 }
 
-function safeReadText(filePath: string, maxBytes = 8192): string | null {
+function safeReadJson(filePath: string): Record<string, unknown> | null {
+  const raw = safeReadRegularFile(filePath, MAX_MANIFEST_BYTES);
+  if (!raw) return null;
   try {
-    if (!fs.existsSync(filePath)) return null;
-    const fd = fs.openSync(filePath, "r");
-    try {
-      const buffer = Buffer.alloc(maxBytes);
-      const bytesRead = fs.readSync(fd, buffer, 0, maxBytes, 0);
-      return buffer.subarray(0, bytesRead).toString("utf8");
-    } finally {
-      fs.closeSync(fd);
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
     }
+    return null;
   } catch {
     return null;
   }
@@ -168,23 +245,42 @@ export function scanWorkspace(workspacePath?: string): WorkspaceContext {
     notes: [reason],
   });
 
-  // Never blindly scan the host IDE's binary directory if workspacePath wasn't provided
   if (!workspacePath || !workspacePath.trim()) {
     return makePromptOnly("No workspace path provided; running in prompt-only greenfield mode.");
   }
 
-  const resolvedRoot = path.resolve(workspacePath);
-  if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()) {
-    return makePromptOnly(
-      `Workspace path "${resolvedRoot}" was not found; falling back to prompt-only mode.`,
-      resolvedRoot
-    );
+  // Reject null bytes in paths
+  if (workspacePath.includes("\0")) {
+    return makePromptOnly("Rejected malformed workspace path; running in prompt-only mode.");
+  }
+
+  const candidateRoot = path.resolve(workspacePath);
+  if (!fs.existsSync(candidateRoot)) {
+    return makePromptOnly("Workspace path was not found; falling back to prompt-only mode.");
+  }
+
+  // Canonicalize via realpathSync so symlinked folders cannot bypass sensitive-directory or allowlist checks
+  let resolvedRoot: string;
+  try {
+    resolvedRoot = fs.realpathSync(candidateRoot);
+    if (!fs.statSync(resolvedRoot).isDirectory()) {
+      return makePromptOnly("Workspace path is not a directory; falling back to prompt-only mode.");
+    }
+  } catch {
+    return makePromptOnly("Workspace path could not be accessed; falling back to prompt-only mode.");
   }
 
   if (isHostInstallDirectory(resolvedRoot)) {
+    return makePromptOnly("Ignored IDE/application install directory; running in prompt-only mode.");
+  }
+
+  if (isSensitiveDirectory(resolvedRoot)) {
+    return makePromptOnly("Blocked sensitive system/credential directory; running in prompt-only mode.");
+  }
+
+  if (!isPathWithinAllowedRoots(resolvedRoot)) {
     return makePromptOnly(
-      `Ignored IDE/application install directory ("${resolvedRoot}"); running in prompt-only mode.`,
-      resolvedRoot
+      "Blocked workspace outside SLOP_TO_MASTER_ALLOWED_ROOTS; running in prompt-only mode."
     );
   }
 
@@ -192,7 +288,7 @@ export function scanWorkspace(workspacePath?: string): WorkspaceContext {
     rootPath: resolvedRoot,
     exists: true,
     isGreenfield: true,
-    projectName: path.basename(resolvedRoot) || "project",
+    projectName: sanitizeSingleLine(path.basename(resolvedRoot) || "project"),
     languages: [],
     frameworks: [],
     packageManager: "unknown",
@@ -227,12 +323,20 @@ export function scanWorkspace(workspacePath?: string): WorkspaceContext {
 
     for (const entry of entries) {
       if (fileTree.length >= MAX_ENTRIES) break;
+      if (entry.isSymbolicLink()) continue;
       if (isSecretFile(entry.name)) continue;
-      if (entry.isDirectory() && IGNORED_DIRS.has(entry.name)) continue;
+      if (
+        entry.isDirectory() &&
+        (IGNORED_DIRS.has(entry.name) || SENSITIVE_DIR_SEGMENTS.has(entry.name.toLowerCase()))
+      ) {
+        continue;
+      }
 
-      const relPath = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      const safeName = sanitizeSingleLine(entry.name, 80);
+      if (!safeName) continue;
+      const relPath = relPrefix ? `${relPrefix}/${safeName}` : safeName;
       if (depth === 0) {
-        topLevelEntries.push(entry.isDirectory() ? `${entry.name}/` : entry.name);
+        topLevelEntries.push(entry.isDirectory() ? `${safeName}/` : safeName);
       }
 
       if (entry.isDirectory()) {
@@ -265,14 +369,14 @@ export function scanWorkspace(workspacePath?: string): WorkspaceContext {
 
   walk(resolvedRoot, "", 0);
 
-  // Inspect package.json
+  // Inspect package.json (regular file only, <=64KB)
   const pkgPath = path.join(resolvedRoot, "package.json");
   const pkg = safeReadJson(pkgPath);
   const hasPackageJson = pkg !== null;
 
   if (pkg) {
     if (typeof pkg.name === "string" && pkg.name.trim()) {
-      base.projectName = pkg.name.trim();
+      base.projectName = sanitizeSingleLine(pkg.name, 80);
     }
     const allDeps: Record<string, unknown> = {
       ...(typeof pkg.dependencies === "object" && pkg.dependencies ? (pkg.dependencies as Record<string, unknown>) : {}),
@@ -287,18 +391,19 @@ export function scanWorkspace(workspacePath?: string): WorkspaceContext {
       languages.add("JavaScript");
     }
     if (typeof pkg.scripts === "object" && pkg.scripts) {
+      const allowedScriptKey = /^[a-zA-Z0-9:_-]{1,40}$/;
       for (const [key, val] of Object.entries(pkg.scripts as Record<string, unknown>)) {
-        if (typeof val === "string") {
-          base.scripts[key] = val;
+        if (allowedScriptKey.test(key) && typeof val === "string") {
+          base.scripts[key] = sanitizeSingleLine(val, 200);
         }
       }
       if (base.scripts.test) base.hasTests = true;
     }
   }
 
-  // Inspect Python manifests
-  const pyproject = safeReadText(path.join(resolvedRoot, "pyproject.toml"));
-  const requirements = safeReadText(path.join(resolvedRoot, "requirements.txt"));
+  // Inspect Python manifests (regular files only, <=64KB)
+  const pyproject = safeReadRegularFile(path.join(resolvedRoot, "pyproject.toml"), 8192);
+  const requirements = safeReadRegularFile(path.join(resolvedRoot, "requirements.txt"), 8192);
   if (pyproject || requirements) {
     languages.add("Python");
     const combined = `${pyproject ?? ""}\n${requirements ?? ""}`.toLowerCase();

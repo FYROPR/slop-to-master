@@ -2,7 +2,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { isSecretFile, scanWorkspace } from "../src/scanner/workspace.js";
+import {
+  isPathWithinAllowedRoots,
+  isSecretFile,
+  isSensitiveDirectory,
+  sanitizeSingleLine,
+  scanWorkspace,
+} from "../src/scanner/workspace.js";
 
 const tempDirs: string[] = [];
 
@@ -28,8 +34,34 @@ describe("workspace scanner", () => {
     expect(isSecretFile("private.key")).toBe(true);
     expect(isSecretFile("cert.pem")).toBe(true);
     expect(isSecretFile("credentials.json")).toBe(true);
+    expect(isSecretFile(".npmrc")).toBe(true);
+    expect(isSecretFile(".git-credentials")).toBe(true);
+    expect(isSecretFile("service-account-prod.json")).toBe(true);
     expect(isSecretFile("package.json")).toBe(false);
     expect(isSecretFile("index.ts")).toBe(false);
+  });
+
+  it("blocks sensitive OS and credential directories", () => {
+    expect(isSensitiveDirectory(path.join(os.homedir(), ".ssh"))).toBe(true);
+    expect(isSensitiveDirectory(path.join(os.homedir(), ".aws"))).toBe(true);
+    expect(isSensitiveDirectory(path.join(os.homedir(), ".gemini"))).toBe(true);
+    expect(isSensitiveDirectory("C:\\Windows\\System32")).toBe(true);
+    const dir = makeTempDir("stm-safe-");
+    expect(isSensitiveDirectory(dir)).toBe(false);
+  });
+
+  it("enforces SLOP_TO_MASTER_ALLOWED_ROOTS lockdown and rejects null-byte paths", () => {
+    const allowed = makeTempDir("stm-allowed-");
+    const outside = makeTempDir("stm-outside-");
+    const child = path.join(allowed, "subproject");
+    fs.mkdirSync(child, { recursive: true });
+
+    expect(isPathWithinAllowedRoots(child, allowed)).toBe(true);
+    expect(isPathWithinAllowedRoots(outside, allowed)).toBe(false);
+
+    const nullByteCtx = scanWorkspace(`${allowed}\0evil`);
+    expect(nullByteCtx.exists).toBe(false);
+    expect(sanitizeSingleLine("evil`name\n## FAKE HEADER")).toBe("evil name ## FAKE HEADER");
   });
 
   it("detects empty folder as greenfield and scans under 500ms", () => {

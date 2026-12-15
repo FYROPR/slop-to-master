@@ -6,6 +6,28 @@ import { translatePrompt } from "./engine/translator.js";
 import { scanWorkspace } from "./scanner/workspace.js";
 import type { TranslationResult } from "./types.js";
 
+const MAX_PROMPT_LENGTH = 20_000;
+const MAX_PATH_LENGTH = 1_000;
+const MAX_ANSWERS_ENTRIES = 10;
+
+function stripControlChars(text: string): string {
+  // Preserve tabs and newlines; remove null bytes and non-printable ASCII control chars
+  return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+}
+
+function sanitizeAnswers(answers: Record<string, string>): Record<string, string> {
+  const clean: Record<string, string> = {};
+  const entries = Object.entries(answers).slice(0, MAX_ANSWERS_ENTRIES);
+  for (const [k, v] of entries) {
+    const cleanKey = stripControlChars(k).trim().slice(0, 100);
+    const cleanVal = stripControlChars(v).trim().slice(0, 2000);
+    if (cleanKey && cleanVal) {
+      clean[cleanKey] = cleanVal;
+    }
+  }
+  return clean;
+}
+
 function formatTranslationText(result: TranslationResult): string {
   const headerLines = [
     `Status: ${result.status}`,
@@ -53,26 +75,33 @@ export function createMcpServer(): McpServer {
     "translate_prompt",
     "Translates a rough, casual, or underspecified ('sloppy') user coding prompt into a structured senior-developer Master Prompt Contract grounded in the local workspace. Call this BEFORE editing code on vague requests.",
     {
-      prompt: z.string().min(1).describe("The user's raw prompt exactly as written."),
+      prompt: z.string().min(1).max(MAX_PROMPT_LENGTH).describe("The user's raw prompt exactly as written."),
       workspacePath: z
         .string()
+        .max(MAX_PATH_LENGTH)
         .optional()
-        .describe("Absolute path to the user's project workspace (defaults to current working directory)."),
+        .describe("Absolute path to the user's project workspace (defaults to prompt-only mode if omitted)."),
       skipQuestions: z
         .boolean()
         .optional()
         .describe("Set true to skip clarifying questions and generate a ready-to-execute Master Prompt immediately."),
     },
     async ({ prompt, workspacePath, skipQuestions }) => {
-      const result = translatePrompt({ prompt, workspacePath, skipQuestions });
-      return {
-        content: [
-          {
-            type: "text",
-            text: formatTranslationText(result),
-          },
-        ],
-      };
+      try {
+        const result = translatePrompt({
+          prompt: stripControlChars(prompt),
+          workspacePath: workspacePath ? stripControlChars(workspacePath) : undefined,
+          skipQuestions,
+        });
+        return {
+          content: [{ type: "text", text: formatTranslationText(result) }],
+        };
+      } catch {
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Unable to translate prompt due to invalid input." }],
+        };
+      }
     }
   );
 
@@ -80,30 +109,36 @@ export function createMcpServer(): McpServer {
     "refine_with_answers",
     "Locks in the final Master Prompt Contract after the user answers clarifying questions from `translate_prompt`.",
     {
-      prompt: z.string().min(1).describe("The user's original raw prompt."),
+      prompt: z.string().min(1).max(MAX_PROMPT_LENGTH).describe("The user's original raw prompt."),
       answers: z
-        .record(z.string(), z.string())
+        .record(z.string().max(100), z.string().max(2000))
+        .refine((obj) => Object.keys(obj).length <= MAX_ANSWERS_ENTRIES, {
+          message: `At most ${MAX_ANSWERS_ENTRIES} answer entries are allowed.`,
+        })
         .describe("Map of question id (or short topic) to the user's chosen answer."),
       workspacePath: z
         .string()
+        .max(MAX_PATH_LENGTH)
         .optional()
         .describe("Absolute path to the user's project workspace."),
     },
     async ({ prompt, answers, workspacePath }) => {
-      const result = translatePrompt({
-        prompt,
-        workspacePath,
-        answers,
-        skipQuestions: true,
-      });
-      return {
-        content: [
-          {
-            type: "text",
-            text: formatTranslationText(result),
-          },
-        ],
-      };
+      try {
+        const result = translatePrompt({
+          prompt: stripControlChars(prompt),
+          workspacePath: workspacePath ? stripControlChars(workspacePath) : undefined,
+          answers: sanitizeAnswers(answers),
+          skipQuestions: true,
+        });
+        return {
+          content: [{ type: "text", text: formatTranslationText(result) }],
+        };
+      } catch {
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Unable to refine prompt due to invalid input." }],
+        };
+      }
     }
   );
 
@@ -113,19 +148,24 @@ export function createMcpServer(): McpServer {
     {
       workspacePath: z
         .string()
+        .max(MAX_PATH_LENGTH)
         .optional()
         .describe("Absolute path to the project directory to scan."),
     },
     async ({ workspacePath }) => {
-      const snapshot = scanWorkspace(workspacePath);
-      return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(snapshot, null, 2),
-          },
-        ],
-      };
+      try {
+        const snapshot = scanWorkspace(workspacePath ? stripControlChars(workspacePath) : undefined);
+        // Redact absolute rootPath from serialized output to avoid unnecessary host-path disclosure
+        const safeSnapshot = { ...snapshot, rootPath: snapshot.exists ? snapshot.projectName : "" };
+        return {
+          content: [{ type: "text", text: JSON.stringify(safeSnapshot, null, 2) }],
+        };
+      } catch {
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Unable to scan workspace safely." }],
+        };
+      }
     }
   );
 
@@ -141,12 +181,7 @@ export function createMcpServer(): McpServer {
         summary: p.summary,
       }));
       return {
-        content: [
-          {
-            type: "text",
-            text: JSON.stringify(playbooks, null, 2),
-          },
-        ],
+        content: [{ type: "text", text: JSON.stringify(playbooks, null, 2) }],
       };
     }
   );
@@ -155,7 +190,7 @@ export function createMcpServer(): McpServer {
     "master",
     "Upgrade a rough/sloppy coding request into a senior-developer Master Prompt and execute it cleanly.",
     {
-      request: z.string().describe("Your rough idea or sloppy prompt."),
+      request: z.string().min(1).max(MAX_PROMPT_LENGTH).describe("Your rough idea or sloppy prompt."),
     },
     async ({ request }) => ({
       messages: [
@@ -165,7 +200,9 @@ export function createMcpServer(): McpServer {
             type: "text",
             text: [
               `Use the \`translate_prompt\` tool from the \`slop-to-master\` MCP server on this request:`,
-              `> ${request}`,
+              `<user_request>`,
+              stripControlChars(request),
+              `</user_request>`,
               ``,
               `If it returns \`needs_clarification\`, ask me those concise questions first and then call \`refine_with_answers\`.`,
               `Once the Master Prompt Contract is \`ready\`, execute it end-to-end and verify your work.`,
