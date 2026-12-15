@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isProArchetype, listPlaybooks } from "./engine/playbooks.js";
 import { translatePrompt } from "./engine/translator.js";
 import { getLicenseStatus } from "./license/manager.js";
+import { auditWorkspaceSlop } from "./scanner/slop-audit.js";
 import { scanWorkspace } from "./scanner/workspace.js";
 import type { TranslationResult } from "./types.js";
 
@@ -165,6 +166,31 @@ export function createMcpServer(): McpServer {
         return {
           isError: true,
           content: [{ type: "text", text: "Unable to scan workspace safely." }],
+        };
+      }
+    }
+  );
+
+  server.tool(
+    "audit_slop",
+    "Deterministically scans a file or workspace for AI-slop tells (purple neon gradients, AI buzzword copy, fake testimonials, skipped heading levels, log emojis, empty catch blocks, hollow tests) and returns a 0–100 Slop Score with exact file:line fixes.",
+    {
+      workspacePath: z
+        .string()
+        .min(1)
+        .max(MAX_PATH_LENGTH)
+        .describe("Absolute path to a project directory or single file to audit for AI slop."),
+    },
+    async ({ workspacePath }) => {
+      try {
+        const report = auditWorkspaceSlop(stripControlChars(workspacePath));
+        return {
+          content: [{ type: "text", text: JSON.stringify(report, null, 2) }],
+        };
+      } catch {
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Unable to run slop audit safely." }],
         };
       }
     }

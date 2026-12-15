@@ -86,7 +86,8 @@ node dist/index.js license
 | Tool | `translate_prompt` | Scans workspace, scores clarity, asks 0–3 high-impact questions or builds Master Prompt |
 | Tool | `refine_with_answers` | Merges user's clarifying answers into a locked Master Prompt Contract |
 | Tool | `scan_project` | Fast, read-only, secret-safe workspace snapshot |
-| Tool | `list_playbooks` | Lists all 6 senior-dev playbooks (`greenfield`, `feature`, `ui`, `bugfix`, `api`, `refactor`) |
+| Tool | `audit_slop` | Deterministically scans files for AI-slop tells (0–100 Slop Score + exact `file:line` fixes) |
+| Tool | `list_playbooks` | Lists all 16 playbooks (6 Free + 10 Pro) with unlock status |
 | Prompt | `/master` | Slash command to invoke the Slop-to-Master workflow explicitly |
 
 ## Scripts

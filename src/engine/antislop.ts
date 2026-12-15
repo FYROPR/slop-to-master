@@ -6,9 +6,9 @@ export interface PlaceboMatch extends BuzzwordTranslation {
 }
 
 export const ANTI_SLOP_VISUAL_RULES: string[] = [
-  "NO DEFAULT AI COLOR CLICHÉS: Avoid the generic dark-charcoal + glowing purple/indigo-to-cyan gradient (`indigo-500` blobs) and fake frosted glassmorphism over neon orbs unless explicitly requested.",
-  "NO COOKIE-CUTTER 3-CARD ICON GRIDS: Avoid symmetrical 3-column or 6-column identical rounded cards with tiny glowing icon chips + 2 generic sentences of filler.",
-  "INTENTIONAL TYPOGRAPHY & HIERARCHY: Do not default blindly to plain Inter/Roboto with uniform `rounded-xl` boxes everywhere—use purposeful visual hierarchy, real spacing rhythm, crisp contrast, and an authentic brand palette.",
+  "NO DEFAULT AI COLOR CLICHÉS: Avoid dark-charcoal + glowing purple/indigo-to-cyan gradients (`indigo-500` blur orbs), fake frosted glassmorphism over neon blobs, and harsh un-tinted `#000`/`#fff` extremes. Prefer tinted neutrals (OKLCH/warm-or-cool grays) with a disciplined <=10% accent color budget.",
+  "NO CARD FATIGUE OR ICON-TILE SOUP: Avoid cookie-cutter 3-card/6-card symmetrical grids with glowing mini-icon tiles, never nest cards inside cards, and avoid status-chip/badge soup.",
+  "INTENTIONAL TYPOGRAPHY & ACCESSIBLE HIERARCHY: Do not default blindly to plain Inter/Roboto with uniform `rounded-xl` boxes everywhere—pair intentional display + body typography, keep sequential heading levels (`h1 → h2 → h3`), and never put muted gray text over saturated backgrounds.",
 ];
 
 export const ANTI_SLOP_CODE_RULES: string[] = [

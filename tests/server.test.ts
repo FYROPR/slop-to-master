@@ -15,7 +15,13 @@ describe("MCP server integration", () => {
       const tools = await client.listTools();
       const toolNames = tools.tools.map((t) => t.name);
       expect(toolNames).toEqual(
-        expect.arrayContaining(["translate_prompt", "refine_with_answers", "scan_project", "list_playbooks"])
+        expect.arrayContaining([
+          "translate_prompt",
+          "refine_with_answers",
+          "scan_project",
+          "audit_slop",
+          "list_playbooks",
+        ])
       );
 
       const prompts = await client.listPrompts();

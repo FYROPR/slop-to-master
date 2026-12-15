@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { translatePrompt } from "./engine/translator.js";
 import { checkInstalledConfigs, installForIdes } from "./installer/ide-configs.js";
 import { activateLicense, deactivateLicense, getLicenseStatus, type LicenseProvider } from "./license/manager.js";
+import { auditWorkspaceSlop } from "./scanner/slop-audit.js";
 import { startMcpServer } from "./server.js";
 import type { IdeTarget } from "./types.js";
 
@@ -19,6 +20,7 @@ Usage:
   slop-to-master serve                                Start the MCP stdio server
   slop-to-master init [--ide <list|all>] [--dir <p>]  Install MCP config + auto-trigger rules
   slop-to-master preview "<prompt>" [--dir <p>]       Preview translation in the terminal
+  slop-to-master audit [--dir <p>]                    Scan code/UI files for AI-slop tells (0-100 score)
   slop-to-master doctor [--dir <p>]                   Verify Node, build, and IDE configs
   slop-to-master activate <key> [--provider polar|lemonsqueezy] [--org <id>]
   slop-to-master license                              Show current Free / Pro license status
@@ -131,6 +133,28 @@ async function main(): Promise<void> {
     }
 
     console.log(`\n${result.masterPrompt}\n`);
+    return;
+  }
+
+  if (command === "audit") {
+    const targetPath = getFlagValue(args, "--dir") ?? args[1] ?? process.cwd();
+    const report = auditWorkspaceSlop(targetPath);
+    console.log(`\n=== SLOP-TO-MASTER AI-SLOP AUDIT ===`);
+    console.log(`Scanned Files: ${report.scannedFiles} (${report.durationMs}ms)`);
+    console.log(`Slop Score:    ${report.slopScore}/100 (${report.grade})`);
+    if (report.notes.length > 0) {
+      for (const note of report.notes) console.log(`Note: ${note}`);
+    }
+    if (report.findings.length === 0) {
+      console.log(`\nNo AI-slop tells detected. Nice and clean!\n`);
+    } else {
+      console.log(`\nFindings (${report.findings.length}):`);
+      for (const f of report.findings) {
+        console.log(`  [${f.severity}] (${f.category}) ${f.file}:${f.line} — ${f.message}`);
+        console.log(`        Fix: ${f.fix}`);
+      }
+      console.log("");
+    }
     return;
   }
 
