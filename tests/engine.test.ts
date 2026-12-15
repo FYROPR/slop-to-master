@@ -202,8 +202,8 @@ describe("translation engine", () => {
         prompt: "build me a realistic 3d tank battle game in roblox studio, no AI slop",
       });
       expect(res.archetype).toBe("game");
-      expect(res.masterPrompt).toContain("NO PRIMITIVE-SHAPE OR MELTED-BLOB GAME SLOP");
-      expect(res.masterPrompt).toContain("NO FLOATING PROPS OR VOID-STRIP MAPS");
+      expect(res.masterPrompt).toContain("NO ASSET SOUP OR PRIMITIVE/BLOB SLOP");
+      expect(res.masterPrompt).toContain("NO DEFAULT BLOOM/GLOW");
       expect(res.masterPrompt).not.toContain("THE LOGO SWAP TEST");
     } finally {
       if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
