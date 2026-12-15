@@ -41,12 +41,14 @@ node dist/index.js doctor --dir "C:\path\to\your\project"
 
 ## Free vs. Pro Tier
 
-- **Free (Included):** All 6 core coding playbooks (`greenfield`, `feature`, `ui`, `bugfix`, `api`, `refactor`), workspace scanner, clarity scorer, and universal IDE auto-installer.
+- **Free (Included):** All 6 core coding playbooks (`greenfield`, `feature`, `ui`, `bugfix`, `api`, `refactor`), workspace scanner, clarity scorer, and universal 6-IDE auto-installer.
 - **Pro (License Key):** Unlocks the **Game Dev & 3D Pack** (`game` playbook, Roblox Studio + Blender PBR pipeline, anti-blob-mesh & raycast slope-grounding gates, outward face-normal checks, and multi-axis playtest verification).
+  - [Get Pro Monthly (\$3/mo)](https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4)
+  - [Get Pro Lifetime (\$19 one-time)](https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE)
 
 ```bash
-# Activate a Pro license key (Polar.sh or Lemon Squeezy):
-node dist/index.js activate <YOUR_LICENSE_KEY> --provider polar --org <YOUR_POLAR_ORG_ID>
+# Activate a Pro license key:
+node dist/index.js activate <YOUR_LICENSE_KEY>
 node dist/index.js license
 ```
 
