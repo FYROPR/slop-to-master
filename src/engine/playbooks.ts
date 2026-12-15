@@ -1,0 +1,278 @@
+import type { Archetype, DomainPlatform, Playbook } from "../types.js";
+
+export const PLAYBOOKS: Record<Archetype, Playbook> = {
+  game: {
+    id: "game",
+    title: "Game Development (3D / 2D / Physics / Assets)",
+    role: "Principal Game Systems & Technical Art Architect",
+    summary: "Turns rough game ideas into playable vertical slices with real 3D assets, verified controls/physics, lighting, VFX/audio, and strict visual QA.",
+    seniorChecklist: [
+      "Lock a playable Phase 1 Vertical Slice first (1 real hero vehicle/character, 1 cohesive biome, verified controls + physics loop) before multiplying content.",
+      "HARD ANTI-PRIMITIVE & ANTI-BLOB-PYTHON RULE: NEVER hand-code 'photorealistic' hero vehicles, characters, creatures, or trees out of raw cubes, spheres, cylinders, or raw `bmesh`/Python vertex blobs (no Python `primitive_cube_add` / melted subdiv Lego cars and no stacked `Ball` snowman trees). Always source or generate real 3D assets first (`Roblox_Studio: generate_mesh` / `search_asset` + `insert_asset`, or `blender: generate_3d` / `search_assets`), and use Blender Python strictly for rigging, wheel separation, pivot alignment, UV/PBR cleanup, decimation, and export.",
+      "HARD HONESTY GATE: If photorealistic asset libraries or 3D mesh generators are unavailable/disabled, STOP and tell the user clearly instead of secretly substituting primitive Parts or melted Python blobs and calling it 'photorealistic'.",
+      "NO PHANTOM ASSETS: Never claim a Blender model is 'done' while it sits unimported on disk and a placeholder Part vehicle sits in the scene—either import & rig it or explicitly mark it as blocked.",
+      "GROUND-CONTACT & SLOPE-SINK RULE (ZERO FLOATING PROPS): Every single placed prop (tree, rock, boulder, log, sign post) MUST be placed via a downward `workspace:Raycast` onto the ACTUAL final terrain/mesh surface at `(x, z)` AND sunk 15%–25% of its bounding-box height into the slope (tilting boulders/logs to the surface normal) so zero edges or roots ever float in mid-air.",
+      "WORLD FRAMING & UI QA: Surround playable tracks with backdrop terrain/mountains/fog so the map never looks like a floating strip in a void; put `UIPadding` + safe margins on every `SurfaceGui`/sign so text never clips; disable debug constraint/attachment visuals in play mode.",
+      "Specify exact movement & physics architecture with centralized tuning constants, then ACTUALLY TEST EVERY INPUT AXIS (`W`=forward, `S`=reverse/brake, `A`=turn LEFT, `D`=turn RIGHT) in playtest—never assume steering sign is right without testing!",
+    ],
+    defaultConstraints: [
+      "NEVER pass off primitive boxes, cylinders, or stacked spheres as 'realistic' or 'photorealistic' visuals.",
+      "Maintain smooth real-time performance (target 60 FPS) using baked PBR maps & normal maps on game-ready topology (<=10k–15k tris per MeshPart).",
+      "Keep all physics/tuning constants (torque, suspension stiffness, damping, steering sign, pitch assist) centralized in a single config module.",
+      "Do not claim 'Playtest Verified' based solely on '0 console errors'—you MUST verify controls, movement direction, and visual quality.",
+    ],
+    defaultDoneWhen: [
+      "Every control axis is verified in live playtest: `A` turns LEFT, `D` turns RIGHT, `W` drives forward + nose-up wheelie pitch, `S` brakes/reverses + nose-down stoppie pitch.",
+      "Hero vehicle and environment props use real imported/generated 3D meshes + PBR materials (not primitive cubes/ball-trees) with zero floating or sunken wheels.",
+      "Close-up and wide screenshots confirm zero clipped signs/UI, cohesive terrain horizon (no floating void strip), and clean lighting.",
+      "VFX and verified audio trigger accurately from real physics events (ground contact, RPM, impact) with zero runtime errors.",
+    ],
+    stopRules: [
+      "STOP and ask the user if realistic 3D assets cannot be sourced/generated or uploaded (e.g., missing Open Cloud folder approval or disabled asset generators) instead of building ugly primitive placeholders.",
+      "STOP and ask before multiplying to all maps/biomes or extra vehicles before the Phase 1 vertical slice looks genuinely good and drives accurately.",
+      "STOP and ask if movement/control requirements contradict each other (e.g., 1D vs 3D steering).",
+    ],
+  },
+
+  greenfield: {
+    id: "greenfield",
+    title: "Greenfield Project / New App",
+    role: "Senior Full-Stack Architect",
+    summary: "Turns a rough app idea into a clean, runnable vertical slice with sensible stack defaults, structure, and real end-to-end verification.",
+    seniorChecklist: [
+      "Choose a minimal, proven tech stack with fast local dev startup and zero unnecessary boilerplate.",
+      "Establish a clean folder structure separating UI/entry points, core business logic, and data/state.",
+      "Implement the core end-to-end user flow first (vertical slice) with realistic domain data (no 'Lorem ipsum' or broken stubs).",
+      "Include essential states: initial/empty state, loading state, inline validation, and clear error feedback.",
+      "Add a README with exact install, dev, and test commands so the project runs cleanly from scratch.",
+    ],
+    defaultConstraints: [
+      "Avoid over-engineering (YAGNI) — build only what serves the core user goal.",
+      "Do not hardcode API keys or secrets; use environment variables with a safe `.env.example` if needed.",
+      "Never claim a UI works without actually rendering/checking it or running automated verification.",
+    ],
+    defaultDoneWhen: [
+      "The project installs and builds cleanly with zero TypeScript/syntax errors.",
+      "The primary user flow works end-to-end without console or runtime crashes.",
+      "Automated tests and/or live runtime verification pass with concrete observed output.",
+    ],
+    stopRules: [
+      "Stop and ask before adding paid third-party services, cloud infrastructure, or authentication providers not requested.",
+      "Stop and ask if the user's goal conflicts with the chosen platform or runtime.",
+    ],
+  },
+
+  feature: {
+    id: "feature",
+    title: "New Feature in Existing Codebase",
+    role: "Senior Product Engineer",
+    summary: "Integrates a new capability cleanly into an existing repo while matching local patterns and handling edge cases.",
+    seniorChecklist: [
+      "Inspect existing files, routing, state management, and naming conventions before creating new files.",
+      "Reuse existing UI components, utilities, schemas, and API helpers instead of duplicating logic.",
+      "Handle all edge cases: empty inputs, loading/pending states, network/runtime errors, and invalid data.",
+      "Ensure type safety across boundaries (props, API payloads, database/storage models).",
+      "Add focused unit or integration tests covering the happy path and key failure cases.",
+    ],
+    defaultConstraints: [
+      "Follow the repository's existing tech stack, styling system, and code conventions.",
+      "Do not modify unrelated modules or break existing routes, types, or tests.",
+      "Keep changes modular and easy to review.",
+    ],
+    defaultDoneWhen: [
+      "The new feature is wired into the existing app and works end-to-end.",
+      "Typecheck, lint, build, and existing tests continue to pass alongside new tests.",
+      "All edge cases (empty, loading, error) behave gracefully.",
+    ],
+    stopRules: [
+      "Stop and ask before introducing new major dependencies or changing database schemas in a destructive way.",
+      "Stop and ask if an existing feature must be removed or altered in a breaking way.",
+    ],
+  },
+
+  ui: {
+    id: "ui",
+    title: "UI Component / Page / Styling",
+    role: "Senior Design Engineer",
+    summary: "Elevates casual UI requests into responsive, accessible, polished interfaces with complete interaction states.",
+    seniorChecklist: [
+      "Inspect existing theme tokens, CSS/Tailwind setup, fonts, and component library before writing styles.",
+      "Design for responsive layouts across desktop and mobile viewports (zero horizontal overflow or clipped text).",
+      "Implement all interactive states: hover, focus-visible, active, disabled, loading, empty, and error.",
+      "Ensure accessibility: semantic HTML, proper labels/ARIA attributes, keyboard navigation, and readable contrast.",
+      "Use clean visual hierarchy, consistent spacing, and purposeful typography—avoid generic unstyled boilerplate.",
+    ],
+    defaultConstraints: [
+      "Match the project's existing design system and styling framework (e.g., Tailwind, CSS Modules, shadcn/ui).",
+      "Avoid layout shifts, clipped labels, broken images, or hardcoded pixel widths that break on small screens.",
+      "Keep components composable and cleanly typed.",
+    ],
+    defaultDoneWhen: [
+      "The UI renders cleanly on both desktop and mobile viewports with zero clipped text or overflow.",
+      "All interactive controls work via mouse and keyboard with visible focus/feedback states.",
+      "Build, typecheck, and visual/browser inspection pass with zero console or styling errors.",
+    ],
+    stopRules: [
+      "Stop and ask before replacing the app's global theme, font system, or CSS framework.",
+      "Stop and ask if a required backend endpoint or data field does not exist yet.",
+    ],
+  },
+
+  bugfix: {
+    id: "bugfix",
+    title: "Bug Fix / Debugging",
+    role: "Principal Debugging Engineer",
+    summary: "Applies root-cause diagnosis, minimal targeted fixes, and regression tests instead of band-aid patches.",
+    seniorChecklist: [
+      "Locate the exact source files, logs, stack traces, or failing tests before proposing any edit.",
+      "Reproduce the failure (or trace the exact failing code path) to confirm the true root cause.",
+      "Apply the smallest clean fix at the root cause rather than silencing errors or adding brittle workarounds.",
+      "Check adjacent call sites for the same bug pattern.",
+      "Add a regression test that would fail before the fix and passes after the fix.",
+    ],
+    defaultConstraints: [
+      "Do not suppress errors with empty catch blocks, `any` casts, or disabled lint rules.",
+      "Do not refactor unrelated code while fixing the bug.",
+      "Preserve public APIs and existing passing behavior.",
+    ],
+    defaultDoneWhen: [
+      "Root cause is clearly identified and explained.",
+      "The original bug is fixed and verified via reproduction or automated regression test.",
+      "Full test suite and build pass with no new regressions.",
+    ],
+    stopRules: [
+      "Stop and ask if the bug cannot be reproduced and requires user steps, logs, or environment details.",
+      "Stop and ask if fixing the root cause requires a breaking contract or schema change.",
+    ],
+  },
+
+  api: {
+    id: "api",
+    title: "API / Backend / Data Layer",
+    role: "Senior Backend Engineer",
+    summary: "Specifies request/response contracts, validation, error codes, security, and persistence cleanly.",
+    seniorChecklist: [
+      "Inspect existing routes, controllers, middleware, auth guards, and database models first.",
+      "Define strict input validation (schema validation, types, bounds) and clear HTTP status codes.",
+      "Return consistent, structured error responses without leaking stack traces or internal secrets.",
+      "Handle edge cases: missing records (404), invalid payloads (400), unauthorized access (401/403), and conflicts (409).",
+      "Write tests covering valid requests, invalid inputs, and error paths.",
+    ],
+    defaultConstraints: [
+      "Never trust client input; validate and sanitize all parameters and payloads.",
+      "Never hardcode credentials, tokens, or connection strings.",
+      "Keep database queries safe from injection and avoid N+1 patterns.",
+    ],
+    defaultDoneWhen: [
+      "Endpoint/service matches the defined contract and handles both valid and invalid inputs cleanly.",
+      "Build, typecheck, and automated API/unit tests pass.",
+    ],
+    stopRules: [
+      "Stop and ask before running destructive database migrations or altering production auth rules.",
+      "Stop and ask if external third-party API credentials are required.",
+    ],
+  },
+
+  refactor: {
+    id: "refactor",
+    title: "Refactor / Cleanup / Performance",
+    role: "Staff Software Engineer",
+    summary: "Improves code structure, readability, or performance safely while preserving exact external behavior.",
+    seniorChecklist: [
+      "Run existing tests/build BEFORE editing to establish a verified baseline.",
+      "Map all callers and dependents of the target code before moving or renaming symbols.",
+      "Refactor in small, cohesive steps—extract clear abstractions without over-abstracting.",
+      "Remove dead code and duplication while keeping public interfaces stable unless explicitly changed.",
+      "Re-run the full test suite and build after refactoring to prove zero behavioral regressions.",
+    ],
+    defaultConstraints: [
+      "Preserve external behavior, exports, and API contracts unless explicitly asked to change them.",
+      "Do not mix unrelated feature additions into a refactor.",
+      "Keep changes focused on the agreed target area.",
+    ],
+    defaultDoneWhen: [
+      "Target code is measurably cleaner, simpler, or faster.",
+      "All baseline tests, lint, and typecheck pass with zero regressions.",
+    ],
+    stopRules: [
+      "Stop and ask if tests are missing for critical logic and behavior changes are risky.",
+      "Stop and ask before renaming public exports or changing file paths imported by external consumers.",
+    ],
+  },
+};
+
+export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[] {
+  if (platform === "roblox_blender" || platform === "roblox") {
+    return [
+      "**Engine & Language:** Roblox Studio with modular **Luau** (`ReplicatedStorage/Config`, `ServerScriptService/VehicleServer`, `StarterPlayerScripts/VehicleController`, `StarterPlayerScripts/CameraAndVFX`). Always call `list_roblox_skills` and `get_best_practices` first so you use modern APIs (`AudioPlayer`/`Wire`/`AudioEmitter`, `Terrain:SetMaterialSlot`, etc.).",
+      "**REAL 3D Assets Only (NO Primitive Shapes or Melted Python Blobs):** For realistic/photorealistic hero vehicles, characters, or trees, NEVER hand-code the hero body from raw `primitive_cube_add` / `bmesh` blobs or stacked Roblox `Ball` parts! Use `generate_mesh` / `search_asset` + `insert_asset` in Studio, or `generate_3d` / `search_assets` in Blender. Use Blender Python strictly for wheel separation, rigging, pivot alignment, UV/PBR baking, decimation (<=15k tris/MeshPart), and `.glb`/`.fbx` export—and ACTUALLY IMPORT the asset into Studio before calling it done!",
+      "**Outward Face Normals (No Inside-Out Meshes):** Before exporting any mesh from Blender (or after any boolean/mirror/negative-scale transform), ALWAYS apply scale (`Ctrl+A`) and run `bmesh.ops.recalc_face_normals(bm, faces=bm.faces)` / `normals_make_consistent(inside=False)` so every face points outward and renders solidly in Roblox WITHOUT needing `MeshPart.DoubleSided = true`.",
+      "**Zero-Floating Prop Grounding:** Raycast straight down onto the final terrain/mesh for every rock, tree, log, and sign post, and sink the base 15%–25% into the slope (aligning rocks/logs to surface normal) so nothing floats on steep hills.",
+      "**Photorealistic Rendering & Horizon Framing:** Configure `Atmosphere`, `Sky`, `SunRaysEffect`, `BloomEffect`, `ColorCorrectionEffect`, and PBR `SurfaceAppearance` / `MaterialVariant` terrain textures. Always build wide surrounding hills/horizon terrain + atmospheric haze so the playable track NEVER looks like a floating sausage in an empty blue void. Note: `Lighting.Technology` cannot be written by Luau—remind the user to confirm `Future` in Properties.",
+      "**Vehicle Physics & Verified Steering Math:** Build a constraint-based chassis (`CylindricalConstraint` + `SpringConstraint` + `HingeConstraint` wheels + `CustomPhysicalProperties`), assign driver `NetworkOwnership`, and **verify exact coordinate-frame signs**: in Roblox right-handed coordinates (`-Z` forward, `+Y` up, `+X` right), pressing **`A` (left)** MUST produce positive yaw / counter-clockwise steering turn to the left, and **`D` (right)** MUST turn right! Hide all constraint/attachment debug visuals (`Visible = false`).",
+      "**UI / Sign Polish, Tire VFX & Verified Audio:** Every `SurfaceGui` sign MUST use `TextScaled = true` + `UIPadding` (at least 8% horizontal padding) so text NEVER clips off the edges. Drive wheel-mounted `ParticleEmitter`s from per-wheel ground raycasts, and use verified Creator Store `Audio` asset IDs (never guess random IDs).",
+    ];
+  }
+
+  if (platform === "blender") {
+    return [
+      "**Asset Sourcing First (No Melted Python Primitives):** Check `get_addon_status` first. For complex photorealistic subjects (cars, characters, creatures, intricate weapons/props), prefer `generate_3d` or `search_assets` when enabled; if those are off and you must model via Python, tell the user upfront what level of detail procedural Python can realistically achieve instead of promising photorealism.",
+      "**Clean Topology, Outward Normals & Grounding:** Build with real-world metric dimensions, applied transforms (`Ctrl+A`), consistent outward face normals (`recalc_face_normals` / `normals_make_consistent(inside=False)` so no faces are inside-out in game engines), smooth shading with weighted normals / bevels (no jagged segmented arches or floating flat glass planes), and rest every object cleanly on `Z = 0` with zero floating parts.",
+      "**Real PBR Materials & Studio Lighting:** Use Principled BSDF with procedural/image micro-detail (bump/normal/roughness variation — never flat plastic colors) and a proper 3-point or HDRI studio lighting setup.",
+      "**Mandatory Multi-Angle Visual QA:** Render and inspect `look(mode='angles', shading='rendered')` from front, side, back, and three-quarter angles, and critically fix any floating parts, broken silhouettes, or bad shading before reporting done.",
+    ];
+  }
+
+  if (platform === "unity" || platform === "godot" || platform === "web_3d") {
+    return [
+      "**3D Rendering & Performance:** Use real PBR materials/assets (never primitive placeholders labeled 'photorealistic'), baked/cascaded shadows, LODs, and instancing to maintain 60 FPS.",
+      "**Physics & Input Verification:** Separate fixed-timestep physics from rendering and verify every input axis (`W/A/S/D`) matches expected world direction.",
+    ];
+  }
+
+  return [];
+}
+
+export function getSelfAuditRubric(archetype: Archetype, platform: DomainPlatform): string[] {
+  if (archetype === "game" && (platform === "roblox" || platform === "roblox_blender")) {
+    return [
+      "Did I ACTUALLY verify `A` turns LEFT and `D` turns RIGHT (and `W` drives forward) in live playtest — not just check '0 console errors'?",
+      "Are the car, trees, and terrain props real high-detail meshes/assets (NOT blocky `Part` cars, melted Python `bmesh` blobs, or stacked green `Ball` trees)? If not, did I stop and tell the user honestly?",
+      "If I created a Blender model, is it ACTUALLY imported and rigged inside Roblox Studio (not left sitting on disk)?",
+      "Did I visually inspect close-up, wide, AND low ground-level screenshots to confirm ZERO floating rocks/trees/logs, zero clipped sign text, zero floating void edges, and hidden debug constraint lines?",
+    ];
+  }
+
+  if (platform === "blender") {
+    return [
+      "Did I inspect multi-angle rendered `look` screenshots (front, side, back, 3/4) and honestly verify the silhouette has zero floating parts, melted blobs, or detached panels?",
+      "Is every part grounded properly at `Z = 0` with applied transforms, real PBR roughness/normal detail, and studio/HDRI lighting?",
+      "If photorealism was requested and `generate_3d`/`search_assets` were disabled, was I honest with the user about procedural Python limits?",
+    ];
+  }
+
+  if (archetype === "game") {
+    return [
+      "Did I test every movement/steering input axis in live playtest rather than assuming signs are correct?",
+      "Do the visuals honestly match the quality bar the user asked for (no primitive-shape shortcuts)?",
+      "Are all HUD/UI labels unclipped and readable?",
+    ];
+  }
+
+  if (archetype === "ui") {
+    return [
+      "Did I verify the rendered UI on both desktop and mobile sizes with zero clipped text or horizontal overflow?",
+      "Do all interactive states (loading, empty, error, focus, hover) actually work?",
+    ];
+  }
+
+  return [
+    "Did I verify the actual end-to-end behavior (not just 'compiled with 0 errors')?",
+    "Did I avoid leaving placeholder stubs or unintegrated files behind?",
+    "Do all tests, typechecks, and builds pass cleanly?",
+  ];
+}
+
+export function listPlaybooks(): Playbook[] {
+  return Object.values(PLAYBOOKS);
+}

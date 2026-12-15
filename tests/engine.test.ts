@@ -1,0 +1,126 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { analyzeClarity, classifyArchetype } from "../src/engine/classifier.js";
+import { translatePrompt } from "../src/engine/translator.js";
+import { scanWorkspace } from "../src/scanner/workspace.js";
+
+const tempDirs: string[] = [];
+
+function makeTempDir(prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir && fs.existsSync(dir)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+describe("translation engine", () => {
+  it("scores sloppy prompts low and detailed senior prompts high", () => {
+    const sloppy = analyzeClarity("make a cool login page");
+    const detailed = analyzeClarity(
+      "In src/pages/LoginPage.tsx, implement an email/password login form using React and Tailwind CSS with inline validation, loading state, and error handling without breaking existing auth routes. Done when npm run build and vitest tests pass."
+    );
+
+    expect(sloppy.score).toBeLessThan(40);
+    expect(sloppy.missingSignals.length).toBeGreaterThanOrEqual(3);
+    expect(detailed.score).toBeGreaterThanOrEqual(80);
+  });
+
+  it("classifies archetypes accurately with workspace context", () => {
+    const emptyDir = makeTempDir("stm-arch-empty-");
+    const emptyCtx = scanWorkspace(emptyDir);
+    expect(classifyArchetype("build me a habit tracker app", emptyCtx)).toBe("greenfield");
+
+    const repoDir = makeTempDir("stm-arch-repo-");
+    fs.writeFileSync(path.join(repoDir, "package.json"), JSON.stringify({ name: "app", dependencies: { react: "^19" } }));
+    const repoCtx = scanWorkspace(repoDir);
+
+    expect(classifyArchetype("the navbar is broken and crashes on mobile", repoCtx)).toBe("bugfix");
+    expect(classifyArchetype("refactor the auth module to clean up spaghetti code", repoCtx)).toBe("refactor");
+    expect(classifyArchetype("create a REST API endpoint for user invoices", repoCtx)).toBe("api");
+    expect(classifyArchetype("redesign the pricing card UI to look modern", repoCtx)).toBe("ui");
+    expect(classifyArchetype("add CSV export feature to the reports table", repoCtx)).toBe("feature");
+  });
+
+  it("asks concise clarifying questions for ambiguous sloppy prompts, then locks in after answers", () => {
+    const emptyDir = makeTempDir("stm-flow-");
+    const first = translatePrompt({
+      prompt: "make me a cool login page and dashboard to save tasks",
+      workspacePath: emptyDir,
+    });
+
+    expect(first.status).toBe("needs_clarification");
+    expect(first.questions.length).toBeGreaterThan(0);
+    expect(first.questions.length).toBeLessThanOrEqual(3);
+
+    const refined = translatePrompt({
+      prompt: "make me a cool login page and dashboard to save tasks",
+      workspacePath: emptyDir,
+      answers: {
+        platform_stack: "React + TypeScript + Vite + Tailwind",
+        auth_scope: "Frontend UI + mock/local state first",
+        data_storage: "Browser localStorage",
+      },
+    });
+
+    expect(refined.status).toBe("ready");
+    expect(refined.questions).toEqual([]);
+    expect(refined.masterPrompt).toContain("# MASTER PROMPT CONTRACT");
+    expect(refined.masterPrompt).toContain("LOCKED USER DECISIONS");
+    expect(refined.masterPrompt).toContain("React + TypeScript + Vite + Tailwind");
+    expect(refined.masterPrompt).toContain("## VERIFY");
+  });
+
+  it("catches contradictions, scope overload, and Roblox+Blender specs on a 3D Hill Climb prompt", () => {
+    const robloxPrompt =
+      "I want to make a game in roblox studio. Its basically hill climb racing but in 3d. I want the quality to be photorealistic and looking real. All the models shoul be made with blender and be high quality and extremely realistic. Like i dont want some low polly game. Basically how the game works is you can only go forwards and backwards. If you go forwards you car kinda does a wheelie and if you go backwards your car does a stoppie. Since you do it 3d i want that youre also able to go left and right. There should be realistic car sounds and so on. I want you to make 3 different maps all in a different biome. Add different car models and look that everything behaves like real life and the physics work";
+
+    const res = translatePrompt({ prompt: robloxPrompt });
+
+    expect(res.archetype).toBe("game");
+    expect(res.platform).toBe("roblox_blender");
+    expect(res.status).toBe("needs_clarification");
+    expect(res.clarity.score).toBeLessThan(40);
+    expect(res.diagnostics.contradictions.some((c) => c.id === "movement_axis_conflict")).toBe(true);
+    expect(res.diagnostics.contradictions.some((c) => c.id === "roblox_realism_budget")).toBe(true);
+    expect(res.diagnostics.isScopeOverloaded).toBe(true);
+    expect(res.questions.length).toBe(3);
+    expect(res.masterPrompt).toContain("SurfaceAppearance");
+    expect(res.masterPrompt).toContain("CylindricalConstraint");
+    expect(res.masterPrompt).toContain("PHASED DELIVERY PLAN");
+    expect(res.masterPrompt).toContain("HARD ANTI-PRIMITIVE & ANTI-BLOB-PYTHON RULE");
+    expect(res.masterPrompt).toContain("GROUND-CONTACT & SLOPE-SINK RULE");
+    expect(res.masterPrompt).toContain("recalc_face_normals");
+    expect(res.masterPrompt).toContain("FINAL SELF-AUDIT");
+    expect(res.masterPrompt).toContain("`A` turns LEFT");
+    expect(res.masterPrompt).toContain("UIPadding");
+  });
+
+  it("marks already-clear prompts as already_clear without blocking", () => {
+    const repoDir = makeTempDir("stm-clear-");
+    fs.writeFileSync(
+      path.join(repoDir, "package.json"),
+      JSON.stringify({ name: "demo", scripts: { test: "vitest run", build: "tsc" } })
+    );
+
+    const res = translatePrompt({
+      prompt:
+        "In src/utils/price.ts, fix the tax calculation edge case when discount equals 100% so it returns 0 instead of negative numbers, without breaking existing currency formatting. Add a vitest regression test and verify npm test and npm run build pass.",
+      workspacePath: repoDir,
+    });
+
+    expect(res.status).toBe("already_clear");
+    expect(res.questions).toEqual([]);
+    expect(res.masterPrompt).toContain("npm test");
+    expect(res.masterPrompt).toContain("npm run build");
+  });
+});

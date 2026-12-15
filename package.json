@@ -1,0 +1,45 @@
+{
+  "name": "slop-to-master",
+  "version": "1.0.0",
+  "description": "Local zero-API-key MCP server and IDE installer that translates sloppy user prompts into senior-developer Master Prompts.",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "slop-to-master": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js serve",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "prompt-engineering",
+    "cursor",
+    "claude-code",
+    "vscode",
+    "antigravity",
+    "ai-coding"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
