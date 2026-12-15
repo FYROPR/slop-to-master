@@ -50,12 +50,22 @@ node dist/index.js init --ide claude,codex,cursor --dir "C:\path\to\your\project
 node dist/index.js doctor --dir "C:\path\to\your\project"
 ```
 
-## Free vs. Pro Tier
+## Free vs. Pro Tier (12 Specialized Playbooks)
 
-- **Free (Included):** All 6 core coding playbooks (`greenfield`, `feature`, `ui`, `bugfix`, `api`, `refactor`), workspace scanner, clarity scorer, and universal 6-IDE auto-installer.
-- **Pro (License Key):** Unlocks the **Game Dev & 3D Pack** (`game` playbook, Roblox Studio + Blender PBR pipeline, anti-blob-mesh & raycast slope-grounding gates, outward face-normal checks, and multi-axis playtest verification).
-  - [Get Pro Monthly (\$3/mo)](https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4)
-  - [Get Pro Lifetime (\$19 one-time)](https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE)
+### Free (Always Included — 6 Core Coding Playbooks)
+- `greenfield` · `feature` · `ui` · `bugfix` · `api` · `refactor`
+- Fast secret-safe workspace scanner, clarity scorer (`0–100`), contradiction & scope-overload detection, and universal 6-IDE auto-installer.
+
+### Pro (License Key — 6 High-Impact Pro Packs)
+- **`video` — Programmatic Video Generation with Code:** Remotion, FFmpeg, Manim, Canvas/WebCodecs (16:9 / 9:16 safe margins, spring easing, audio sync, H.264 `yuv420p` render + keyframe visual QA).
+- **`image` — Programmatic Image, Graphics & Generative Art:** Satori/OG cards, Sharp/Canvas, SVG, GLSL shaders, and AI Image APIs (2x retina crispness, font loading, zero text clipping, visual QA).
+- **`game` — Game Dev & 3D Pipelines:** Roblox Studio + Blender PBR, Unity, Godot, Three.js (anti-blob-mesh rule, outward face normals, raycast slope grounding, 4-axis live playtest).
+- **`ai_agent` — AI Apps, Agents, Tool Calling & RAG:** Official Gemini/OpenAI/Claude/MCP SDKs, Zod structured outputs, streaming, retries, `maxSteps` guards, and prompt-injection hygiene.
+- **`saas` — Full-Stack SaaS, Auth & Payments:** Stripe / Polar.sh / Lemon Squeezy verified webhooks, idempotency, RBAC, and server-side security checks.
+- **`mobile` — Mobile Apps (iOS, Android & PWA):** React Native / Expo, Flutter, SwiftUI (safe areas, keyboard avoidance, ≥44pt tap targets, offline states, secure native token storage).
+
+- **[Get Pro Monthly (\$3/mo)](https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4)**
+- **[Get Pro Lifetime (\$19 one-time)](https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE)**
 
 ```bash
 # Activate a Pro license key:

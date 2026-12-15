@@ -11,7 +11,7 @@ import type {
 } from "../types.js";
 import { analyzeClarity, classifyArchetype } from "./classifier.js";
 import { diagnosePrompt } from "./diagnostics.js";
-import { getPlatformArchitectureSpecs, getSelfAuditRubric, PLAYBOOKS } from "./playbooks.js";
+import { getPlatformArchitectureSpecs, getSelfAuditRubric, isProArchetype, PLAYBOOKS } from "./playbooks.js";
 import { detectClarifyingQuestions } from "./questions.js";
 
 const ALREADY_CLEAR_THRESHOLD = 80;
@@ -23,6 +23,20 @@ function formatVerifyCommands(workspace: WorkspaceContext, archetype: Archetype,
       "Capture BOTH a close-up vehicle/sign screenshot and a wide landscape screenshot (`screen_capture`), and inspect them critically for clipped text, primitive shapes, floating void edges, or debug lines.",
       "Verify hero vehicle and environment assets are real imported/generated 3D meshes with PBR `SurfaceAppearance` (<=15k tris/MeshPart) and smooth 60 FPS performance.",
       "Verify wheel-contact dirt `ParticleEmitter`s and verified Creator Store `AudioPlayer` loops react dynamically to throttle and terrain with zero console errors.",
+    ];
+  }
+
+  if (archetype === "video") {
+    return [
+      "Render the actual `.mp4` output (H.264 `yuv420p`) and verify zero build, runtime, or FFmpeg errors.",
+      "Extract 3–4 keyframe stills (start, middle, climax, end) and visually inspect for crisp typography, safe margins, and zero blank/clipped frames.",
+    ];
+  }
+
+  if (archetype === "image") {
+    return [
+      "Run the image generation/render script and verify output file(s) exist at the exact requested dimensions and format.",
+      "Visually inspect the generated image(s) to confirm sharp fonts, zero text overflow, and balanced contrast.",
     ];
   }
 
@@ -230,8 +244,8 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
   const diagnostics = diagnosePrompt(rawPrompt, workspace);
   const detectedArchetype = classifyArchetype(rawPrompt, workspace, diagnostics);
   const isPro = getLicenseStatus().isPro;
-  const gatedProGame = detectedArchetype === "game" && !isPro;
-  const archetype: Archetype = gatedProGame ? (workspace.isGreenfield ? "greenfield" : "feature") : detectedArchetype;
+  const gatedProPack = isProArchetype(detectedArchetype) && !isPro;
+  const archetype: Archetype = gatedProPack ? (workspace.isGreenfield ? "greenfield" : "feature") : detectedArchetype;
   const playbook = PLAYBOOKS[archetype];
   const clarity = analyzeClarity(rawPrompt, diagnostics);
 
@@ -251,8 +265,9 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
   }
 
   let masterPrompt = buildMasterPromptContract(playbook, workspace, diagnostics, options.answers);
-  if (gatedProGame) {
-    masterPrompt += `\n\n> **Slop-to-Master Pro:** Game Dev & 3D pipelines (Roblox Studio, Blender, Unity, Godot, anti-blob & raycast grounding gates) require a Pro license ($3/mo: https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4 | $19 Lifetime: https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE). Run \`slop-to-master activate <key>\` to unlock.`;
+  if (gatedProPack) {
+    const proTitle = PLAYBOOKS[detectedArchetype].title;
+    masterPrompt += `\n\n> **Slop-to-Master Pro (${proTitle}):** Unlock all 6 Pro Playbook Packs — **Game Dev & 3D (Roblox/Blender/Unity/Godot)**, **Programmatic Video (Remotion/FFmpeg/Manim)**, **Programmatic Image & Art**, **AI Agents & RAG**, **Full-Stack SaaS & Payments**, and **Mobile Apps** ($3/mo: https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4 | $19 Lifetime: https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE). Run \`slop-to-master activate <key>\` to unlock.`;
   }
   const aiDirective = buildAiDirective(status, questions, clarity.score, diagnostics);
 

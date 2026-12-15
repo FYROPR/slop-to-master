@@ -2,6 +2,31 @@ import type { Archetype, ClarityBreakdown, PromptDiagnostics, WorkspaceContext }
 
 const ARCHETYPE_PATTERNS: Array<{ archetype: Archetype; weight: number; regex: RegExp }> = [
   {
+    archetype: "video",
+    weight: 4.5,
+    regex: /\b(remotion|ffmpeg|manim|video\s+gen(eration)?|promo\s+video|motion\s+graphics|youtube\s+short|tiktok\s+video|instagram\s+reel|render\s+a?\s*video|mp4|video\s+with\s+code|animated\s+video)\b/i,
+  },
+  {
+    archetype: "image",
+    weight: 4.5,
+    regex: /\b(image\s+gen(eration)?|generate\s+images?|og\s+image|thumbnail\s+gen|satori|banner\s+gen|poster\s+gen|svg\s+gen|generative\s+art|shader\s+art|imagen|flux|dall-?e)\b/i,
+  },
+  {
+    archetype: "ai_agent",
+    weight: 4.0,
+    regex: /\b(ai\s+agent|chatbot|rag\b|mcp\s+server|tool\s+calling|function\s+calling|llm\s+app|gemini\s+api|openai\s+api|claude\s+api|ai\s+workflow|embeddings?|vector\s+db)\b/i,
+  },
+  {
+    archetype: "saas",
+    weight: 3.5,
+    regex: /\b(saas|stripe|polar\.sh|lemon\s?squeezy|subscription|billing|paywall|checkout|multi[- ]?tenant|rbac|license\s+key)\b/i,
+  },
+  {
+    archetype: "mobile",
+    weight: 4.0,
+    regex: /\b(react\s+native|expo|flutter|swiftui|ios\s+app|android\s+app|mobile\s+app)\b/i,
+  },
+  {
     archetype: "game",
     weight: 4,
     regex: /\b(game|roblox|roblox studio|unity|godot|unreal|blender|3d\s+models?|hill\s+climb|racing|physics|wheelie|stoppie|biome|terrain|tires?|vfx|particles?|player|npc|enemy|fps|platformer|rpg|shooter)\b/i,
@@ -45,6 +70,11 @@ export function classifyArchetype(
 ): Archetype {
   const scores: Record<Archetype, number> = {
     game: 0,
+    video: 0,
+    image: 0,
+    ai_agent: 0,
+    saas: 0,
+    mobile: 0,
     greenfield: 0,
     feature: 0,
     ui: 0,
@@ -60,20 +90,35 @@ export function classifyArchetype(
     }
   }
 
-  // Strong platform signal for games
-  if (
-    diagnostics &&
-    ["roblox", "roblox_blender", "unity", "godot", "web_3d"].includes(diagnostics.platform) &&
-    scores.bugfix === 0 &&
-    scores.refactor === 0
-  ) {
-    scores.game += 6;
+  // Strong platform signal for specialized Pro domains
+  if (diagnostics && scores.bugfix === 0 && scores.refactor === 0) {
+    if (["roblox", "roblox_blender", "unity", "godot", "web_3d"].includes(diagnostics.platform)) {
+      scores.game += 6;
+    } else if (["remotion", "ffmpeg", "manim"].includes(diagnostics.platform)) {
+      scores.video += 6;
+    } else if (diagnostics.platform === "image_gen") {
+      scores.image += 6;
+    } else if (diagnostics.platform === "ai_sdk") {
+      scores.ai_agent += 5;
+    } else if (diagnostics.platform === "saas_stack") {
+      scores.saas += 5;
+    } else if (diagnostics.platform === "mobile_app") {
+      scores.mobile += 6;
+    }
   }
 
-  // Strong workspace-aware bias: an empty folder almost always means greenfield (unless it's a game)
-  if (workspace.isGreenfield && scores.bugfix === 0 && scores.refactor === 0 && scores.game === 0) {
+  const hasSpecializedScore =
+    scores.game > 0 ||
+    scores.video > 0 ||
+    scores.image > 0 ||
+    scores.ai_agent > 0 ||
+    scores.saas > 0 ||
+    scores.mobile > 0;
+
+  // Strong workspace-aware bias: an empty folder almost always means greenfield (unless specialized)
+  if (workspace.isGreenfield && scores.bugfix === 0 && scores.refactor === 0 && !hasSpecializedScore) {
     scores.greenfield += 4;
-  } else if (!workspace.isGreenfield && scores.greenfield > 0 && scores.ui === 0 && scores.api === 0 && scores.game === 0) {
+  } else if (!workspace.isGreenfield && scores.greenfield > 0 && scores.ui === 0 && scores.api === 0 && !hasSpecializedScore) {
     if (!/\b(new project|from scratch|new app)\b/i.test(prompt)) {
       scores.feature += scores.greenfield + 1;
     }

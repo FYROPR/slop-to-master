@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { listPlaybooks } from "./engine/playbooks.js";
+import { isProArchetype, listPlaybooks } from "./engine/playbooks.js";
 import { translatePrompt } from "./engine/translator.js";
 import { getLicenseStatus } from "./license/manager.js";
 import { scanWorkspace } from "./scanner/workspace.js";
@@ -177,7 +177,7 @@ export function createMcpServer(): McpServer {
     async () => {
       const { isPro } = getLicenseStatus();
       const playbooks = listPlaybooks().map((p) => {
-        const tier = p.id === "game" ? "pro" : "free";
+        const tier = isProArchetype(p.id) ? "pro" : "free";
         return {
           id: p.id,
           title: p.title,

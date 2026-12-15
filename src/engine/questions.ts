@@ -76,6 +76,103 @@ export function detectClarifyingQuestions(
     }
   }
 
+  // Priority 3B: Video generation forks (format & engine)
+  if (archetype === "video") {
+    const specifiesFormat = /\b(16:9|9:16|1:1|1920x1080|1080x1920|4k|vertical|landscape|square|shorts?|reels?|tiktok)\b/i.test(lower);
+    if (!specifiesFormat) {
+      pushIfUnanswered({
+        id: "video_format",
+        question: "What video format, aspect ratio, and length should this render?",
+        options: [
+          "16:9 Landscape (1920×1080, 30–60 FPS) — YouTube / Product Demo (Recommended)",
+          "9:16 Vertical (1080×1920, 30–60 FPS) — Reels / TikTok / Shorts",
+          "1:1 Square (1080×1080) — Social Feed",
+        ],
+        reason: "Layout, safe margins, and typography scale completely differently between 16:9 and 9:16.",
+      });
+    }
+    const specifiesEngine = /\b(remotion|ffmpeg|manim|canvas|webcodecs|veo|sora|kling)\b/i.test(lower);
+    if (!specifiesEngine) {
+      pushIfUnanswered({
+        id: "video_engine",
+        question: "Which code-based video engine should we build with?",
+        options: [
+          "Remotion (React + TypeScript) — best for sleek UI, motion graphics & product promos (Recommended)",
+          "Manim (Python) — best for math, diagrams & educational explainers",
+          "FFmpeg + Node/Python — best for fast clip assembly, subtitles & batch processing",
+        ],
+        reason: "Locks the exact project scaffold and rendering pipeline upfront.",
+      });
+    }
+  }
+
+  // Priority 3C: Image generation forks (engine & dimensions)
+  if (archetype === "image") {
+    const specifiesImgEngine = /\b(satori|sharp|canvas|svg|glsl|shader|gemini|imagen|openai|dall-?e|flux)\b/i.test(lower);
+    if (!specifiesImgEngine) {
+      pushIfUnanswered({
+        id: "image_engine",
+        question: "How should these images be generated in code?",
+        options: [
+          "Programmatic HTML/CSS → PNG (Satori / Sharp / Canvas) — pixel-perfect OG cards, banners & charts (Recommended)",
+          "AI Image Generation API (Gemini / Imagen / OpenAI / Flux) — photorealistic or illustrated art",
+          "Procedural SVG / WebGL Shader — crisp vector graphics or generative art",
+        ],
+        reason: "Determines whether we need an AI API client or a local deterministic rendering pipeline.",
+      });
+    }
+  }
+
+  // Priority 3D: AI Agent / SaaS / Mobile forks
+  if (archetype === "ai_agent") {
+    const specifiesProvider = /\b(gemini|google|openai|gpt|claude|anthropic|ollama|local|mcp)\b/i.test(lower);
+    if (!specifiesProvider) {
+      pushIfUnanswered({
+        id: "ai_provider",
+        question: "Which AI provider / SDK should power this agent?",
+        options: [
+          "Google Gemini (@google/genai) (Recommended)",
+          "OpenAI (openai SDK)",
+          "Anthropic Claude (@anthropic-ai/sdk)",
+          "Local / Open-source (Ollama / OpenAI-compatible)",
+        ],
+        reason: "Ensures we use the exact current official SDK and structured-output APIs.",
+      });
+    }
+  }
+
+  if (archetype === "saas") {
+    const specifiesBilling = /\b(polar|stripe|lemon\s?squeezy|paddle|none|no\s+billing)\b/i.test(lower);
+    if (!specifiesBilling) {
+      pushIfUnanswered({
+        id: "billing_provider",
+        question: "Which payment / billing provider should we integrate?",
+        options: [
+          "Polar.sh (Merchant of Record + built-in License Keys) (Recommended)",
+          "Stripe (Checkout + Subscriptions + Webhooks)",
+          "Lemon Squeezy (Merchant of Record)",
+        ],
+        reason: "Webhook verification, checkout sessions, and tax handling differ per provider.",
+      });
+    }
+  }
+
+  if (archetype === "mobile") {
+    const specifiesMobileFw = /\b(react\s+native|expo|flutter|swiftui|kotlin|capacitor|pwa)\b/i.test(lower);
+    if (!specifiesMobileFw) {
+      pushIfUnanswered({
+        id: "mobile_framework",
+        question: "Which mobile framework do you want to build with?",
+        options: [
+          "React Native + Expo (TypeScript) — iOS & Android from one codebase (Recommended)",
+          "Flutter (Dart) — iOS & Android",
+          "Mobile-first PWA (React + Tailwind) — instant installable web app",
+        ],
+        reason: "Prevents scaffolding the wrong native toolchain.",
+      });
+    }
+  }
+
   // 4. Greenfield stack / platform fork (non-game)
   if (archetype === "greenfield") {
     const mentionsStack =

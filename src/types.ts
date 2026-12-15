@@ -5,7 +5,12 @@ export type Archetype =
   | "bugfix"
   | "api"
   | "refactor"
-  | "game";
+  | "game"
+  | "video"
+  | "image"
+  | "ai_agent"
+  | "saas"
+  | "mobile";
 
 export type DomainPlatform =
   | "roblox"
@@ -14,6 +19,13 @@ export type DomainPlatform =
   | "unity"
   | "godot"
   | "web_3d"
+  | "remotion"
+  | "ffmpeg"
+  | "manim"
+  | "image_gen"
+  | "ai_sdk"
+  | "saas_stack"
+  | "mobile_app"
   | "web"
   | "backend"
   | "cli"

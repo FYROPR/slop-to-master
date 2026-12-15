@@ -130,6 +130,38 @@ describe("translation engine", () => {
     }
   });
 
+  it("supports all 5 new Pro packs (video, image, ai_agent, saas, mobile) when Pro is unlocked", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_KEY = "STM-PRO-TEST-KEY-999";
+    try {
+      const videoRes = translatePrompt({ prompt: "make me a cinematic promo video with code for my app" });
+      expect(videoRes.archetype).toBe("video");
+      expect(videoRes.status).toBe("needs_clarification");
+      expect(videoRes.questions.some((q) => q.id === "video_format")).toBe(true);
+      expect(videoRes.masterPrompt).toContain("yuv420p");
+
+      const imageRes = translatePrompt({ prompt: "build an OG image generator in code for blog thumbnails" });
+      expect(imageRes.archetype).toBe("image");
+      expect(imageRes.questions.some((q) => q.id === "image_engine")).toBe(true);
+      expect(imageRes.masterPrompt).toContain("2x");
+
+      const agentRes = translatePrompt({ prompt: "build me an AI agent with tool calling and RAG" });
+      expect(agentRes.archetype).toBe("ai_agent");
+      expect(agentRes.masterPrompt).toContain("maxSteps");
+
+      const saasRes = translatePrompt({ prompt: "add Stripe subscriptions, billing paywall, and webhooks to my SaaS" });
+      expect(saasRes.archetype).toBe("saas");
+      expect(saasRes.masterPrompt).toContain("idempotent");
+
+      const mobileRes = translatePrompt({ prompt: "build me an Expo React Native mobile app for habit tracking" });
+      expect(mobileRes.archetype).toBe("mobile");
+      expect(mobileRes.masterPrompt).toContain("KeyboardAvoidingView");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+    }
+  });
+
   it("marks already-clear prompts as already_clear without blocking", () => {
     const repoDir = makeTempDir("stm-clear-");
     fs.writeFileSync(

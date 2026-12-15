@@ -1,5 +1,18 @@
 import type { Archetype, DomainPlatform, Playbook } from "../types.js";
 
+export const PRO_ARCHETYPES: ReadonlySet<Archetype> = new Set<Archetype>([
+  "game",
+  "video",
+  "image",
+  "ai_agent",
+  "saas",
+  "mobile",
+]);
+
+export function isProArchetype(archetype: Archetype): boolean {
+  return PRO_ARCHETYPES.has(archetype);
+}
+
 export const PLAYBOOKS: Record<Archetype, Playbook> = {
   game: {
     id: "game",
@@ -31,6 +44,139 @@ export const PLAYBOOKS: Record<Archetype, Playbook> = {
       "STOP and ask the user if realistic 3D assets cannot be sourced/generated or uploaded (e.g., missing Open Cloud folder approval or disabled asset generators) instead of building ugly primitive placeholders.",
       "STOP and ask before multiplying to all maps/biomes or extra vehicles before the Phase 1 vertical slice looks genuinely good and drives accurately.",
       "STOP and ask if movement/control requirements contradict each other (e.g., 1D vs 3D steering).",
+    ],
+  },
+
+  video: {
+    id: "video",
+    title: "Programmatic Video Generation & Motion Graphics (Pro)",
+    role: "Principal Motion Graphics & Creative Coding Engineer",
+    summary: "Turns rough video ideas into broadcast-grade code-driven videos (Remotion, FFmpeg, Manim, Canvas) with crisp pacing, easing, audio sync, and real rendered frame verification.",
+    seniorChecklist: [
+      "Lock exact video specs upfront: resolution (1920x1080 landscape, 1080x1920 vertical Reels/Shorts/TikTok, or 1080x1080), frame rate (30 or 60 FPS), and exact scene-by-scene timeline duration in seconds/frames.",
+      "Use spring/cubic-bezier easing curves (e.g., Remotion `spring()`, cubic ease-out, staggered reveals) — NEVER robotic linear tweens or static PowerPoint slides.",
+      "Enforce safe margins (at least 8%–10% padding, extra bottom/right safe zone on 9:16 vertical videos), bold high-contrast typography, and purposeful visual hierarchy so text never clips or overlaps.",
+      "Synchronize audio/SFX/voiceover cues cleanly to scene transitions using normalized loudness and fade-in/fade-out envelopes (zero harsh audio pops).",
+      "Render an actual `.mp4` (H.264 `yuv420p` for universal playback) AND extract keyframe stills (start, mid, climax, end) to visually inspect layout, contrast, and text legibility.",
+    ],
+    defaultConstraints: [
+      "Keep all timing, colors, copy, and scene durations centralized in a typed config/storyboard object so edits take seconds.",
+      "Ensure deterministic frame rendering (no `Math.random()` without a fixed seed and no unawaited async asset loads that cause blank frames).",
+      "Encode outputs with `-pix_fmt yuv420p` and `+faststart` so videos play cleanly in browsers, Windows, macOS, Discord, and mobile.",
+    ],
+    defaultDoneWhen: [
+      "The video compiles and renders cleanly to `.mp4` with zero dropped/blank frames or FFmpeg errors.",
+      "Extracted preview frames confirm crisp typography, balanced composition, zero clipped text, and smooth visual transitions.",
+      "Audio (if included) is synced to transitions with clean fades and zero clipping.",
+    ],
+    stopRules: [
+      "Stop and ask if required source clips, logos, fonts, or voiceover files are missing from the workspace.",
+      "Stop and ask before calling paid external video-generation APIs without explicit user confirmation.",
+    ],
+  },
+
+  image: {
+    id: "image",
+    title: "Programmatic Image, Graphics & Generative Art (Pro)",
+    role: "Principal Creative Technologist & Visual Systems Engineer",
+    summary: "Builds crisp, high-DPI programmatic visuals (Satori/OG cards, Canvas/Sharp pipelines, SVG, GLSL shaders, or AI image generation scripts) with visual QA.",
+    seniorChecklist: [
+      "Lock exact canvas dimensions, aspect ratio, DPI/scale factor (`2x` retina where applicable), and output format (PNG, WebP, SVG, or JPEG).",
+      "Design a deliberate visual system: cohesive color palette, real font loading (never unstyled system fallback fonts), clean padding/margins, and strong foreground/background contrast.",
+      "For AI image-generation code (Gemini/Imagen/Flux/OpenAI): structure prompts cleanly with subject, composition, lighting, camera/lens, and negative constraints, handle retries/rate limits, and save outputs with metadata.",
+      "For programmatic graphics (Canvas, Sharp, Satori, SVG, GLSL): support dynamic data inputs, auto-wrap/clamp long text cleanly, and handle missing images gracefully.",
+      "Actually render/generate sample output image(s) and inspect them visually to verify zero clipped text, broken fonts, or muddy contrast.",
+    ],
+    defaultConstraints: [
+      "Never hardcode API keys; read them from environment variables and provide a `.env.example`.",
+      "Avoid low-res blurry raster upscaling or overlapping/truncated labels.",
+      "Keep generation scripts reproducible and cleanly parameterized via CLI flags or config.",
+    ],
+    defaultDoneWhen: [
+      "Output image(s) generate cleanly at the exact target dimensions and format with zero runtime errors.",
+      "Visual inspection of generated output confirms crisp typography, clean layout, and accurate styling.",
+    ],
+    stopRules: [
+      "Stop and ask before triggering paid batch image generations (>5 images) or changing brand colors/logos.",
+    ],
+  },
+
+  ai_agent: {
+    id: "ai_agent",
+    title: "AI Apps, Agents, Tool Calling & RAG (Pro)",
+    role: "Staff AI Systems & LLM Infrastructure Engineer",
+    summary: "Architects reliable, production-grade AI apps, MCP servers, RAG pipelines, and tool-calling agents with structured outputs, retries, and prompt-injection defenses.",
+    seniorChecklist: [
+      "Use the current official SDK (`@google/genai`, `openai`, `@anthropic-ai/sdk`, or `@modelcontextprotocol/sdk`) — never deprecated legacy SDKs or raw fragile HTTP hacks.",
+      "Enforce strict structured outputs (Zod/JSON Schema) for data extraction or tool calls, and stream responses cleanly for interactive chat UX.",
+      "Implement resilient error handling: exponential backoff on 429/5xx, explicit timeouts, token/context budgets, and graceful user-facing fallbacks.",
+      "Apply AI security hygiene: load API keys strictly from env vars (never client-side bundles!), validate all tool arguments, delimit untrusted external text, and cap input lengths.",
+      "Include an automated smoke/unit test (mocking provider calls for CI + optional live eval script) proving schema parsing and tool execution work.",
+    ],
+    defaultConstraints: [
+      "Never expose secret LLM API keys in frontend/browser code or commit `.env` files.",
+      "Do not swallow model errors silently or leave infinite tool-call loops uncapped (always set `maxSteps` / `maxIterations`).",
+      "Keep system prompts and tool schemas modular and versionable.",
+    ],
+    defaultDoneWhen: [
+      "The AI pipeline/agent runs end-to-end with validated structured outputs or streaming responses.",
+      "Retry, timeout, and max-step guardrails are tested and passing.",
+      "Typecheck, build, and automated tests pass with zero leaked secrets.",
+    ],
+    stopRules: [
+      "Stop and ask before running expensive batch LLM evaluations or deploying paid cloud infrastructure.",
+    ],
+  },
+
+  saas: {
+    id: "saas",
+    title: "Full-Stack SaaS, Auth & Payments (Pro)",
+    role: "Principal Full-Stack SaaS & Security Architect",
+    summary: "Delivers secure, revenue-ready SaaS features (auth, RBAC, Stripe/Polar/Lemon Squeezy billing, verified webhooks, and database schemas) without common security holes.",
+    seniorChecklist: [
+      "Enforce server-side authorization on EVERY route and mutation (never trust client-sent user IDs, roles, or prices).",
+      "For billing/subscriptions (Stripe, Polar.sh, Lemon Squeezy): verify webhook cryptographic signatures on raw request bodies, make webhook handlers idempotent, and sync entitlement state cleanly on checkout/cancel/refund events.",
+      "Design clean relational schemas with proper indexes, foreign keys, migrations, and safe error handling for unique constraint violations.",
+      "Implement complete UX states: onboarding, loading skeletons, inline form validation, upgrade/paywall flows, and clear billing portal links.",
+      "Add automated tests covering auth guards, unauthorized access (401/403), webhook signature verification, and core happy paths.",
+    ],
+    defaultConstraints: [
+      "Never trust client-supplied prices, subscription tiers, or role flags — compute and verify everything server-side.",
+      "Never commit API keys, webhook secrets, or database URLs; validate required env vars at startup.",
+      "Do not run destructive database migrations without explicit user confirmation.",
+    ],
+    defaultDoneWhen: [
+      "Auth, protected routes, and payment/webhook flows work end-to-end with verified server-side security checks.",
+      "Typecheck, build, and automated security/API tests pass.",
+    ],
+    stopRules: [
+      "Stop and ask before altering production database schemas destructively or switching auth/billing providers.",
+    ],
+  },
+
+  mobile: {
+    id: "mobile",
+    title: "Mobile Apps — iOS, Android & PWA (Pro)",
+    role: "Staff Mobile Product Engineer",
+    summary: "Builds smooth, thumb-friendly mobile apps (React Native / Expo, Flutter, SwiftUI, or PWA) with proper safe areas, keyboard handling, offline resilience, and native feel.",
+    seniorChecklist: [
+      "Respect device ergonomics: `SafeAreaView` / notch & home-indicator insets, `KeyboardAvoidingView` on every form screen, and comfortable touch targets (`>= 44x44 pt`).",
+      "Use virtualized lists (`FlatList` / `FlashList` / `ListView.builder`) for scrollable feeds and keep animations at 60 FPS on the UI thread.",
+      "Handle mobile realities gracefully: offline/poor network states, pull-to-refresh, optimistic updates, permission denials (camera/location/notifications), and deep links.",
+      "Organize navigation cleanly (tabs + stack modals) with consistent typography, spacing, and dark/light theme support.",
+      "Verify build/typecheck and test layouts on both compact phone widths (`375px`) and large screens.",
+    ],
+    defaultConstraints: [
+      "Never hardcode screen pixel dimensions that break on smaller phones or landscape mode.",
+      "Store sensitive auth tokens in secure native storage (`SecureStore` / Keychain / Keystore) — never plain unencrypted `AsyncStorage`.",
+      "Keep native dependencies lean and Expo/store-compatible.",
+    ],
+    defaultDoneWhen: [
+      "App builds and runs cleanly with zero layout clipping, keyboard overlap, or unhandled permission crashes.",
+      "Core navigation, offline/loading states, and automated checks pass.",
+    ],
+    stopRules: [
+      "Stop and ask before ejecting from Expo managed workflow or adding paid native SDKs.",
     ],
   },
 
@@ -230,6 +376,37 @@ export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[]
     ];
   }
 
+  if (platform === "remotion" || platform === "ffmpeg" || platform === "manim") {
+    return [
+      `**Video Pipeline (${platform.toUpperCase()}):** Separate storyboard/timing data (` + "`scenes.ts`" + ` / ` + "`config.py`" + `) from visual components, use spring/bezier easing curves, and output broadcast-safe H.264 (` + "`-pix_fmt yuv420p -movflags +faststart`" + `).`,
+      "**Deterministic Rendering & Frame QA:** Seed all procedural randomness, preload fonts/media before frame 0, render the final `.mp4`, and extract 3–4 still frames (intro, middle, climax, outro) to inspect visually for clipped text or alignment bugs.",
+    ];
+  }
+
+  if (platform === "image_gen") {
+    return [
+      "**Image Pipeline:** Load crisp custom fonts explicitly (no fallback serif/Arial), use `2x` pixel ratio for sharp text/edges, clamp/wrap dynamic text safely, and inspect the generated PNG/SVG output visually.",
+    ];
+  }
+
+  if (platform === "ai_sdk") {
+    return [
+      "**AI SDK & Agent Architecture:** Use current official SDKs with Zod/JSON Schema structured outputs, `maxSteps` loop guards, exponential backoff on 429/5xx, server-side-only API keys, and delimited untrusted inputs.",
+    ];
+  }
+
+  if (platform === "saas_stack") {
+    return [
+      "**SaaS Security & Billing Pipeline:** Verify payment webhooks on raw request bodies using HMAC/provider SDKs, enforce idempotency keys, check session + ownership on every server action/API route, and never trust client-supplied prices or roles.",
+    ];
+  }
+
+  if (platform === "mobile_app") {
+    return [
+      "**Mobile Ergonomics & Security:** Wrap screens in SafeArea + KeyboardAvoidingView, enforce >=44pt tap targets, use virtualized lists, and store auth tokens in SecureStore/Keychain (never plain AsyncStorage).",
+    ];
+  }
+
   return [];
 }
 
@@ -256,6 +433,37 @@ export function getSelfAuditRubric(archetype: Archetype, platform: DomainPlatfor
       "Did I test every movement/steering input axis in live playtest rather than assuming signs are correct?",
       "Do the visuals honestly match the quality bar the user asked for (no primitive-shape shortcuts)?",
       "Are all HUD/UI labels unclipped and readable?",
+    ];
+  }
+
+  if (archetype === "video") {
+    return [
+      "Did I actually render the `.mp4` (with `yuv420p`) and extract/inspect preview frames to confirm zero blank frames, clipped text, or overlapping titles?",
+      "Are animations using smooth spring/bezier easing (not stiff linear tweens) with synced audio fades?",
+    ];
+  }
+
+  if (archetype === "image") {
+    return [
+      "Did I generate the actual image file(s) at the requested resolution and visually verify sharp fonts, zero text clipping, and strong contrast?",
+    ];
+  }
+
+  if (archetype === "ai_agent") {
+    return [
+      "Are all LLM API keys loaded strictly from server-side env vars, with `maxSteps`, timeouts, retries, and validated structured outputs?",
+    ];
+  }
+
+  if (archetype === "saas") {
+    return [
+      "Is every protected endpoint/mutation enforcing server-side auth + ownership, and are billing webhooks signature-verified and idempotent?",
+    ];
+  }
+
+  if (archetype === "mobile") {
+    return [
+      "Are SafeArea insets, KeyboardAvoidingView, >=44pt tap targets, and secure token storage properly implemented?",
     ];
   }
 

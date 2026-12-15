@@ -19,6 +19,23 @@ export function detectPlatform(prompt: string, workspace: WorkspaceContext): Dom
   if (/\b(three\.?js|webgl|webgpu|babylon|spline|react three fiber)\b/i.test(lower) || workspace.frameworks.includes("Three.js")) {
     return "web_3d";
   }
+  if (/\b(remotion)\b/i.test(lower)) return "remotion";
+  if (/\b(manim|3blue1brown)\b/i.test(lower)) return "manim";
+  if (/\b(ffmpeg|video\s+gen(eration)?|promo\s+video|motion\s+graphics|reel|tiktok\s+video|youtube\s+short|render\s+a?\s*video|mp4)\b/i.test(lower)) {
+    return "ffmpeg";
+  }
+  if (/\b(image\s+gen(eration)?|og\s+image|thumbnail\s+gen|satori|sharp|canvas\s+image|svg\s+gen|poster\s+gen|banner\s+gen|imagen|flux|dall-?e|nano\s+banana)\b/i.test(lower)) {
+    return "image_gen";
+  }
+  if (/\b(ai\s+agent|chatbot|rag\b|langchain|mcp\s+server|tool\s+calling|function\s+calling|llm|gemini\s+api|openai\s+api|claude\s+api|embeddings?)\b/i.test(lower)) {
+    return "ai_sdk";
+  }
+  if (/\b(stripe|polar\.sh|lemon\s?squeezy|subscription|billing|paywall|saas|multi[- ]?tenant|rbac|webhooks?)\b/i.test(lower)) {
+    return "saas_stack";
+  }
+  if (/\b(react\s+native|expo|flutter|swiftui|ios\s+app|android\s+app|mobile\s+app)\b/i.test(lower)) {
+    return "mobile_app";
+  }
   if (/\b(cli|command[- ]?line|terminal tool)\b/i.test(lower)) return "cli";
   if (/\b(api|backend|endpoint|rest|graphql|database|postgres|prisma)\b/i.test(lower)) return "backend";
   if (/\b(react|next\.?js|vue|svelte|tailwind|html|css|web app|website|landing page|login page|navbar|dashboard)\b/i.test(lower)) {
@@ -141,6 +158,22 @@ function translateBuzzwords(prompt: string, platform: DomainPlatform): BuzzwordT
       phrase: "behaves like real life and the physics work",
       engineeringMeaning:
         "Constraint-based chassis (CylindricalConstraint + SpringConstraint per wheel with tuned Stiffness, Damping, FreeLength, and CustomPhysicalProperties friction/density) tested on steep inclines, jumps, and landings.",
+    });
+  }
+
+  if (/\b(cinematic\s+video|smooth\s+animations?|viral\s+video|promo\s+video|motion\s+graphics)\b/i.test(lower)) {
+    translations.push({
+      phrase: "cinematic / smooth / viral video",
+      engineeringMeaning:
+        "Explicit scene storyboard (seconds/frames), spring/cubic-bezier easing (never linear tweens), 8–10% safe margins, bold typography hierarchy, synced audio fades, and H.264 `yuv420p` `.mp4` render + extracted keyframe visual QA.",
+    });
+  }
+
+  if (/\b(high[- ]?res\s+image|viral\s+thumbnail|og\s+image|generate\s+images?\s+with\s+code|crisp\s+graphics)\b/i.test(lower)) {
+    translations.push({
+      phrase: "high-res / crisp programmatic images",
+      engineeringMeaning:
+        "Explicit pixel dimensions + 2x retina scale, bundled custom fonts, safe text wrapping/clamping, strong foreground/background contrast, and visual inspection of rendered PNG/SVG output.",
     });
   }
 
