@@ -34,8 +34,12 @@ describe("IDE auto-installer", () => {
     );
     fs.writeFileSync(path.join(dir, "CLAUDE.md"), "# My Existing Project Rules\n\nKeep code clean.\n");
 
-    const actions = installForIdes(dir, ["cursor", "claude", "vscode", "antigravity"], fakeServer);
-    expect(actions.length).toBe(8);
+    const actions = installForIdes(
+      dir,
+      ["cursor", "claude", "codex", "vscode", "windsurf", "antigravity"],
+      fakeServer
+    );
+    expect(actions.length).toBe(12);
 
     // Cursor JSON preserved existing server
     const cursorJson = JSON.parse(fs.readFileSync(path.join(dir, ".cursor", "mcp.json"), "utf8")) as {
@@ -50,18 +54,36 @@ describe("IDE auto-installer", () => {
     expect(claudeMd).toContain("<!-- slop-to-master:start -->");
     expect(claudeMd).toContain("translate_prompt");
 
+    // Codex TOML + AGENTS.md written cleanly
+    const codexToml = fs.readFileSync(path.join(dir, ".codex", "config.toml"), "utf8");
+    expect(codexToml).toContain("[mcp_servers.slop-to-master]");
+    expect(codexToml).toContain('command = "node"');
+    const agentsMd = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
+    expect(agentsMd).toContain("translate_prompt");
+
     // VS Code uses "servers" root key
     const vscodeJson = JSON.parse(fs.readFileSync(path.join(dir, ".vscode", "mcp.json"), "utf8")) as {
       servers: Record<string, unknown>;
     };
     expect(vscodeJson.servers["slop-to-master"]).toBeDefined();
 
+    // Windsurf MCP config written cleanly
+    const windsurfJson = JSON.parse(fs.readFileSync(path.join(dir, ".windsurf", "mcp_config.json"), "utf8")) as {
+      mcpServers: Record<string, unknown>;
+    };
+    expect(windsurfJson.mcpServers["slop-to-master"]).toBeDefined();
+
     // Re-running init is completely idempotent
-    const secondRun = installForIdes(dir, ["cursor", "claude", "vscode", "antigravity"], fakeServer);
+    const secondRun = installForIdes(
+      dir,
+      ["cursor", "claude", "codex", "vscode", "windsurf", "antigravity"],
+      fakeServer
+    );
     expect(secondRun.every((a) => a.action === "unchanged")).toBe(true);
 
-    // Doctor check reports all 4 IDEs configured
+    // Doctor check reports all 6 IDEs configured
     const status = checkInstalledConfigs(dir);
+    expect(status.length).toBe(6);
     expect(status.every((s) => s.configured)).toBe(true);
   });
 });

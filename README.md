@@ -1,6 +1,6 @@
 # Slop-to-Master Translator
 
-A **100% local, zero-API-key MCP server and IDE installer** that translates rough, casual ("sloppy") prompts into structured senior-developer **Master Prompt Contracts** right inside **Cursor**, **Claude Code**, **VS Code**, and **Antigravity**—with zero copy-pasting.
+A **100% local, zero-API-key MCP server and IDE installer** that translates rough, casual ("sloppy") prompts into structured senior-developer **Master Prompt Contracts** right inside **Cursor**, **Claude Code**, **OpenAI Codex**, **VS Code / Copilot**, **Windsurf**, and **Antigravity**—with zero copy-pasting and model-agnostic support (Claude, GPT, Gemini, etc.).
 
 ## How It Works
 
@@ -26,11 +26,11 @@ node dist/index.js preview "make me a cool login page"
 ### 2. Wire it into your IDE (one command)
 
 ```bash
-# Configure all supported IDEs (Cursor, Claude Code, VS Code, Antigravity) in a target project:
+# Configure all supported AI tools (Cursor, Claude Code, Codex, VS Code, Windsurf, Antigravity):
 node dist/index.js init --dir "C:\path\to\your\project"
 
-# Or pick specific IDE(s):
-node dist/index.js init --ide cursor,claude --dir "C:\path\to\your\project"
+# Or pick specific tool(s):
+node dist/index.js init --ide claude,codex,cursor --dir "C:\path\to\your\project"
 ```
 
 ### 3. Check setup health

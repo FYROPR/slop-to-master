@@ -111,6 +111,50 @@ function upsertMarkedMarkdown(baseDir: string, filePath: string, blockContent: s
   return "updated";
 }
 
+function escapeTomlString(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function upsertCodexTomlConfig(
+  baseDir: string,
+  filePath: string,
+  scriptPath: string
+): "created" | "updated" | "unchanged" {
+  ensureDir(baseDir, filePath);
+  const startMarker = "# slop-to-master:start";
+  const endMarker = "# slop-to-master:end";
+  const block = [
+    startMarker,
+    "[mcp_servers.slop-to-master]",
+    'command = "node"',
+    `args = ["${escapeTomlString(scriptPath)}", "serve"]`,
+    endMarker,
+  ].join("\n");
+
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, `${block}\n`, { encoding: "utf8", mode: 0o600 });
+    return "created";
+  }
+
+  const current = fs.readFileSync(filePath, "utf8");
+  const startIdx = current.indexOf(startMarker);
+  const endIdx = current.indexOf(endMarker);
+
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const existingBlock = current.slice(startIdx, endIdx + endMarker.length);
+    if (existingBlock === block) {
+      return "unchanged";
+    }
+    const updated = current.slice(0, startIdx) + block + current.slice(endIdx + endMarker.length);
+    fs.writeFileSync(filePath, updated, { encoding: "utf8", mode: 0o600 });
+    return "updated";
+  }
+
+  const separator = current.endsWith("\n") ? "\n" : "\n\n";
+  fs.writeFileSync(filePath, `${current}${separator}${block}\n`, { encoding: "utf8", mode: 0o600 });
+  return "updated";
+}
+
 function writeExactFile(baseDir: string, filePath: string, content: string): "created" | "updated" | "unchanged" {
   ensureDir(baseDir, filePath);
   if (fs.existsSync(filePath)) {
@@ -179,6 +223,22 @@ export function installForIdes(
         action: upsertMarkedMarkdown(resolvedDir, claudeMdPath, AUTO_TRIGGER_RULE_BODY),
         description: "Added slop-to-master auto-trigger section to CLAUDE.md",
       });
+    } else if (ide === "codex") {
+      const tomlPath = path.join(resolvedDir, ".codex", "config.toml");
+      actions.push({
+        ide,
+        filePath: tomlPath,
+        action: upsertCodexTomlConfig(resolvedDir, tomlPath, resolvedScript),
+        description: "Registered slop-to-master MCP server for OpenAI Codex",
+      });
+
+      const agentsMdPath = path.join(resolvedDir, "AGENTS.md");
+      actions.push({
+        ide,
+        filePath: agentsMdPath,
+        action: upsertMarkedMarkdown(resolvedDir, agentsMdPath, AUTO_TRIGGER_RULE_BODY),
+        description: "Added universal slop-to-master auto-trigger section to AGENTS.md",
+      });
     } else if (ide === "vscode") {
       const mcpPath = path.join(resolvedDir, ".vscode", "mcp.json");
       actions.push({
@@ -197,6 +257,22 @@ export function installForIdes(
         filePath: copilotPath,
         action: upsertMarkedMarkdown(resolvedDir, copilotPath, AUTO_TRIGGER_RULE_BODY),
         description: "Added slop-to-master auto-trigger section to Copilot instructions",
+      });
+    } else if (ide === "windsurf") {
+      const mcpPath = path.join(resolvedDir, ".windsurf", "mcp_config.json");
+      actions.push({
+        ide,
+        filePath: mcpPath,
+        action: upsertJsonMcpConfig(resolvedDir, mcpPath, "mcpServers", stdioEntry),
+        description: "Registered slop-to-master MCP server for Windsurf",
+      });
+
+      const rulePath = path.join(resolvedDir, ".windsurf", "rules", "slop-to-master.md");
+      actions.push({
+        ide,
+        filePath: rulePath,
+        action: writeExactFile(resolvedDir, rulePath, `${AUTO_TRIGGER_RULE_BODY}\n`),
+        description: "Installed Windsurf auto-trigger rule",
       });
     } else if (ide === "antigravity") {
       const mcpPath = path.join(resolvedDir, ".antigravity", "mcp.json");
@@ -222,20 +298,27 @@ export function installForIdes(
 
 export function checkInstalledConfigs(targetDir: string): Array<{ ide: IdeTarget; configured: boolean; mcpPath: string }> {
   const resolvedDir = path.resolve(targetDir);
-  const targets: Array<{ ide: IdeTarget; mcpPath: string; rootKey: "mcpServers" | "servers" }> = [
-    { ide: "cursor", mcpPath: path.join(resolvedDir, ".cursor", "mcp.json"), rootKey: "mcpServers" },
-    { ide: "claude", mcpPath: path.join(resolvedDir, ".mcp.json"), rootKey: "mcpServers" },
-    { ide: "vscode", mcpPath: path.join(resolvedDir, ".vscode", "mcp.json"), rootKey: "servers" },
-    { ide: "antigravity", mcpPath: path.join(resolvedDir, ".antigravity", "mcp.json"), rootKey: "mcpServers" },
+  const targets: Array<{ ide: IdeTarget; mcpPath: string; format: "json" | "toml"; rootKey?: "mcpServers" | "servers" }> = [
+    { ide: "cursor", mcpPath: path.join(resolvedDir, ".cursor", "mcp.json"), format: "json", rootKey: "mcpServers" },
+    { ide: "claude", mcpPath: path.join(resolvedDir, ".mcp.json"), format: "json", rootKey: "mcpServers" },
+    { ide: "codex", mcpPath: path.join(resolvedDir, ".codex", "config.toml"), format: "toml" },
+    { ide: "vscode", mcpPath: path.join(resolvedDir, ".vscode", "mcp.json"), format: "json", rootKey: "servers" },
+    { ide: "windsurf", mcpPath: path.join(resolvedDir, ".windsurf", "mcp_config.json"), format: "json", rootKey: "mcpServers" },
+    { ide: "antigravity", mcpPath: path.join(resolvedDir, ".antigravity", "mcp.json"), format: "json", rootKey: "mcpServers" },
   ];
 
-  return targets.map(({ ide, mcpPath, rootKey }) => {
+  return targets.map(({ ide, mcpPath, format, rootKey }) => {
     let configured = false;
     try {
       if (fs.existsSync(mcpPath)) {
-        const parsed = JSON.parse(fs.readFileSync(mcpPath, "utf8")) as Record<string, unknown>;
-        const map = parsed[rootKey] as Record<string, unknown> | undefined;
-        configured = Boolean(map && map["slop-to-master"]);
+        const raw = fs.readFileSync(mcpPath, "utf8");
+        if (format === "toml") {
+          configured = raw.includes("[mcp_servers.slop-to-master]");
+        } else if (rootKey) {
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          const map = parsed[rootKey] as Record<string, unknown> | undefined;
+          configured = Boolean(map && map["slop-to-master"]);
+        }
       }
     } catch {
       configured = false;

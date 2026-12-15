@@ -7,7 +7,7 @@ import { checkInstalledConfigs, installForIdes } from "./installer/ide-configs.j
 import { startMcpServer } from "./server.js";
 import type { IdeTarget } from "./types.js";
 
-const ALL_IDES: IdeTarget[] = ["cursor", "claude", "vscode", "antigravity"];
+const ALL_IDES: IdeTarget[] = ["cursor", "claude", "codex", "vscode", "windsurf", "antigravity"];
 
 function printHelp(): void {
   console.log(`
@@ -21,7 +21,7 @@ Usage:
   slop-to-master doctor [--dir <p>]                   Verify Node, build, and IDE configs
 
 Options:
-  --ide <targets>    Comma-separated list: cursor,claude,vscode,antigravity,all (default: all)
+  --ide <targets>    Comma-separated list: cursor,claude,codex,vscode,windsurf,antigravity,all (default: all)
   --dir <path>       Target project workspace directory (default: current directory)
   --skip-questions   Skip clarifying questions in preview mode
   -h, --help         Show this help message

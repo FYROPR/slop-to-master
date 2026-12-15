@@ -117,7 +117,7 @@ export interface TranslateOptions {
   answers?: Record<string, string>;
 }
 
-export type IdeTarget = "cursor" | "claude" | "vscode" | "antigravity";
+export type IdeTarget = "cursor" | "claude" | "codex" | "vscode" | "windsurf" | "antigravity";
 
 export interface InstallAction {
   ide: IdeTarget;
