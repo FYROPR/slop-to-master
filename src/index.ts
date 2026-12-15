@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { translatePrompt } from "./engine/translator.js";
 import { checkInstalledConfigs, installForIdes } from "./installer/ide-configs.js";
+import { activateLicense, deactivateLicense, getLicenseStatus, type LicenseProvider } from "./license/manager.js";
 import { startMcpServer } from "./server.js";
 import type { IdeTarget } from "./types.js";
 
@@ -19,6 +20,9 @@ Usage:
   slop-to-master init [--ide <list|all>] [--dir <p>]  Install MCP config + auto-trigger rules
   slop-to-master preview "<prompt>" [--dir <p>]       Preview translation in the terminal
   slop-to-master doctor [--dir <p>]                   Verify Node, build, and IDE configs
+  slop-to-master activate <key> [--provider polar|lemonsqueezy] [--org <id>]
+  slop-to-master license                              Show current Free / Pro license status
+  slop-to-master deactivate                           Remove stored Pro license key
 
 Options:
   --ide <targets>    Comma-separated list: cursor,claude,codex,vscode,windsurf,antigravity,all (default: all)
@@ -144,6 +148,50 @@ async function main(): Promise<void> {
       console.log(`  - ${cfg.ide.padEnd(12)} ${cfg.configured ? "CONFIGURED" : "not configured"} (${cfg.mcpPath})`);
     }
     console.log("");
+    return;
+  }
+
+  if (command === "activate") {
+    const key = args[1];
+    if (!key || key.startsWith("--")) {
+      console.error("Error: Please provide a license key. Example: slop-to-master activate <your-key>");
+      process.exitCode = 1;
+      return;
+    }
+    const providerRaw = (getFlagValue(args, "--provider") ?? "polar").toLowerCase();
+    if (providerRaw !== "polar" && providerRaw !== "lemonsqueezy") {
+      console.error('Error: --provider must be "polar" or "lemonsqueezy".');
+      process.exitCode = 1;
+      return;
+    }
+    const orgId = getFlagValue(args, "--org");
+    const result = await activateLicense(key, providerRaw as LicenseProvider, orgId);
+    if (!result.ok) {
+      console.error(`Activation failed: ${result.message}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(result.message);
+    return;
+  }
+
+  if (command === "license") {
+    const status = getLicenseStatus();
+    console.log(`\n=== SLOP-TO-MASTER LICENSE ===`);
+    console.log(`Tier:   ${status.isPro ? "PRO (All playbooks unlocked)" : "FREE (6 core coding playbooks)"}`);
+    if (status.isPro) {
+      console.log(`Source: ${status.source}${status.provider ? ` (${status.provider})` : ""}`);
+      if (status.expiresAt) console.log(`Expires: ${status.expiresAt}`);
+    } else {
+      console.log(`Upgrade to Pro to unlock Game Dev (Roblox + Blender 3D, Unity, Godot) & Pro QA packs.`);
+    }
+    console.log("");
+    return;
+  }
+
+  if (command === "deactivate") {
+    const removed = deactivateLicense();
+    console.log(removed ? "Pro license deactivated." : "No stored Pro license found.");
     return;
   }
 

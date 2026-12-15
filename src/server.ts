@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { listPlaybooks } from "./engine/playbooks.js";
 import { translatePrompt } from "./engine/translator.js";
+import { getLicenseStatus } from "./license/manager.js";
 import { scanWorkspace } from "./scanner/workspace.js";
 import type { TranslationResult } from "./types.js";
 
@@ -174,12 +175,18 @@ export function createMcpServer(): McpServer {
     "Lists all built-in senior-developer engineering playbooks used by the Slop-to-Master Translator.",
     {},
     async () => {
-      const playbooks = listPlaybooks().map((p) => ({
-        id: p.id,
-        title: p.title,
-        role: p.role,
-        summary: p.summary,
-      }));
+      const { isPro } = getLicenseStatus();
+      const playbooks = listPlaybooks().map((p) => {
+        const tier = p.id === "game" ? "pro" : "free";
+        return {
+          id: p.id,
+          title: p.title,
+          role: p.role,
+          tier,
+          unlocked: tier === "free" || isPro,
+          summary: p.summary,
+        };
+      });
       return {
         content: [{ type: "text", text: JSON.stringify(playbooks, null, 2) }],
       };

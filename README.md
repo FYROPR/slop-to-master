@@ -39,6 +39,17 @@ node dist/index.js init --ide claude,codex,cursor --dir "C:\path\to\your\project
 node dist/index.js doctor --dir "C:\path\to\your\project"
 ```
 
+## Free vs. Pro Tier
+
+- **Free (Included):** All 6 core coding playbooks (`greenfield`, `feature`, `ui`, `bugfix`, `api`, `refactor`), workspace scanner, clarity scorer, and universal IDE auto-installer.
+- **Pro (License Key):** Unlocks the **Game Dev & 3D Pack** (`game` playbook, Roblox Studio + Blender PBR pipeline, anti-blob-mesh & raycast slope-grounding gates, outward face-normal checks, and multi-axis playtest verification).
+
+```bash
+# Activate a Pro license key (Polar.sh or Lemon Squeezy):
+node dist/index.js activate <YOUR_LICENSE_KEY> --provider polar --org <YOUR_POLAR_ORG_ID>
+node dist/index.js license
+```
+
 ## MCP Tools & Prompts
 
 | Surface | Name | Purpose |

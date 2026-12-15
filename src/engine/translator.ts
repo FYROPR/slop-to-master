@@ -1,3 +1,4 @@
+import { getLicenseStatus } from "../license/manager.js";
 import { scanWorkspace } from "../scanner/workspace.js";
 import type {
   Archetype,
@@ -227,7 +228,10 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
   const rawPrompt = options.prompt.trim();
   const workspace = scanWorkspace(options.workspacePath);
   const diagnostics = diagnosePrompt(rawPrompt, workspace);
-  const archetype = classifyArchetype(rawPrompt, workspace, diagnostics);
+  const detectedArchetype = classifyArchetype(rawPrompt, workspace, diagnostics);
+  const isPro = getLicenseStatus().isPro;
+  const gatedProGame = detectedArchetype === "game" && !isPro;
+  const archetype: Archetype = gatedProGame ? (workspace.isGreenfield ? "greenfield" : "feature") : detectedArchetype;
   const playbook = PLAYBOOKS[archetype];
   const clarity = analyzeClarity(rawPrompt, diagnostics);
 
@@ -246,7 +250,10 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
     status = "ready";
   }
 
-  const masterPrompt = buildMasterPromptContract(playbook, workspace, diagnostics, options.answers);
+  let masterPrompt = buildMasterPromptContract(playbook, workspace, diagnostics, options.answers);
+  if (gatedProGame) {
+    masterPrompt += `\n\n> **Slop-to-Master Pro:** Game Dev & 3D pipelines (Roblox Studio, Blender, Unity, Godot, anti-blob & raycast grounding gates) require a Pro license. Run \`slop-to-master activate <key>\` to unlock.`;
+  }
   const aiDirective = buildAiDirective(status, questions, clarity.score, diagnostics);
 
   return {

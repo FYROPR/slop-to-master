@@ -80,29 +80,54 @@ describe("translation engine", () => {
     expect(refined.masterPrompt).toContain("## VERIFY");
   });
 
-  it("catches contradictions, scope overload, and Roblox+Blender specs on a 3D Hill Climb prompt", () => {
-    const robloxPrompt =
-      "I want to make a game in roblox studio. Its basically hill climb racing but in 3d. I want the quality to be photorealistic and looking real. All the models shoul be made with blender and be high quality and extremely realistic. Like i dont want some low polly game. Basically how the game works is you can only go forwards and backwards. If you go forwards you car kinda does a wheelie and if you go backwards your car does a stoppie. Since you do it 3d i want that youre also able to go left and right. There should be realistic car sounds and so on. I want you to make 3 different maps all in a different biome. Add different car models and look that everything behaves like real life and the physics work";
+  it("catches contradictions, scope overload, and Roblox+Blender specs on a 3D Hill Climb prompt (Pro tier)", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_KEY = "STM-PRO-TEST-KEY-999";
+    try {
+      const robloxPrompt =
+        "I want to make a game in roblox studio. Its basically hill climb racing but in 3d. I want the quality to be photorealistic and looking real. All the models shoul be made with blender and be high quality and extremely realistic. Like i dont want some low polly game. Basically how the game works is you can only go forwards and backwards. If you go forwards you car kinda does a wheelie and if you go backwards your car does a stoppie. Since you do it 3d i want that youre also able to go left and right. There should be realistic car sounds and so on. I want you to make 3 different maps all in a different biome. Add different car models and look that everything behaves like real life and the physics work";
 
-    const res = translatePrompt({ prompt: robloxPrompt });
+      const res = translatePrompt({ prompt: robloxPrompt });
 
-    expect(res.archetype).toBe("game");
-    expect(res.platform).toBe("roblox_blender");
-    expect(res.status).toBe("needs_clarification");
-    expect(res.clarity.score).toBeLessThan(40);
-    expect(res.diagnostics.contradictions.some((c) => c.id === "movement_axis_conflict")).toBe(true);
-    expect(res.diagnostics.contradictions.some((c) => c.id === "roblox_realism_budget")).toBe(true);
-    expect(res.diagnostics.isScopeOverloaded).toBe(true);
-    expect(res.questions.length).toBe(3);
-    expect(res.masterPrompt).toContain("SurfaceAppearance");
-    expect(res.masterPrompt).toContain("CylindricalConstraint");
-    expect(res.masterPrompt).toContain("PHASED DELIVERY PLAN");
-    expect(res.masterPrompt).toContain("HARD ANTI-PRIMITIVE & ANTI-BLOB-PYTHON RULE");
-    expect(res.masterPrompt).toContain("GROUND-CONTACT & SLOPE-SINK RULE");
-    expect(res.masterPrompt).toContain("recalc_face_normals");
-    expect(res.masterPrompt).toContain("FINAL SELF-AUDIT");
-    expect(res.masterPrompt).toContain("`A` turns LEFT");
-    expect(res.masterPrompt).toContain("UIPadding");
+      expect(res.archetype).toBe("game");
+      expect(res.platform).toBe("roblox_blender");
+      expect(res.status).toBe("needs_clarification");
+      expect(res.clarity.score).toBeLessThan(40);
+      expect(res.diagnostics.contradictions.some((c) => c.id === "movement_axis_conflict")).toBe(true);
+      expect(res.diagnostics.contradictions.some((c) => c.id === "roblox_realism_budget")).toBe(true);
+      expect(res.diagnostics.isScopeOverloaded).toBe(true);
+      expect(res.questions.length).toBe(3);
+      expect(res.masterPrompt).toContain("SurfaceAppearance");
+      expect(res.masterPrompt).toContain("CylindricalConstraint");
+      expect(res.masterPrompt).toContain("PHASED DELIVERY PLAN");
+      expect(res.masterPrompt).toContain("HARD ANTI-PRIMITIVE & ANTI-BLOB-PYTHON RULE");
+      expect(res.masterPrompt).toContain("GROUND-CONTACT & SLOPE-SINK RULE");
+      expect(res.masterPrompt).toContain("recalc_face_normals");
+      expect(res.masterPrompt).toContain("FINAL SELF-AUDIT");
+      expect(res.masterPrompt).toContain("`A` turns LEFT");
+      expect(res.masterPrompt).toContain("UIPadding");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+    }
+  });
+
+  it("gates the Pro game playbook gracefully on Free tier with an upgrade note", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    const prevFile = process.env.SLOP_TO_MASTER_LICENSE_FILE;
+    delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_FILE = path.join(os.tmpdir(), `nonexistent-${Date.now()}.json`);
+    try {
+      const res = translatePrompt({ prompt: "make me a 3d racing game in roblox studio" });
+      expect(res.archetype).toBe("greenfield");
+      expect(res.masterPrompt).toContain("Slop-to-Master Pro");
+      expect(res.masterPrompt).toContain("slop-to-master activate");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+      if (prevFile === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_FILE;
+      else process.env.SLOP_TO_MASTER_LICENSE_FILE = prevFile;
+    }
   });
 
   it("marks already-clear prompts as already_clear without blocking", () => {
