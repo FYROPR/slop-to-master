@@ -36,6 +36,18 @@ export function detectPlatform(prompt: string, workspace: WorkspaceContext): Dom
   if (/\b(react\s+native|expo|flutter|swiftui|ios\s+app|android\s+app|mobile\s+app)\b/i.test(lower)) {
     return "mobile_app";
   }
+  if (/\b(security\s+audit|harden|pentest|vulnerability|vulnerabilities|owasp|sqli|xss|csrf|ssrf|idor|rate\s+limit|not\s+secure|get(ting)?\s+hacked|csp\s+header)\b/i.test(lower)) {
+    return "security_hardening";
+  }
+  if (/\b(docker|dockerfile|docker-compose|kubernetes|k8s|ci\/cd|github\s+actions|terraform|deploy(ment)?\s+pipeline|nginx|caddy)\b/i.test(lower)) {
+    return "devops_cloud";
+  }
+  if (/\b(database\s+schema|migration|prisma\s+schema|drizzle\s+schema|postgres|rls\b|row[- ]level\s+security|sql\s+index|n\+1|query\s+performance)\b/i.test(lower)) {
+    return "database_layer";
+  }
+  if (/\b(scrape|scraper|scraping|playwright\s+bot|browser\s+automation|etl\b|data\s+pipeline|cron\s+job|automate\s+workflow)\b/i.test(lower)) {
+    return "automation_etl";
+  }
   if (/\b(cli|command[- ]?line|terminal tool)\b/i.test(lower)) return "cli";
   if (/\b(api|backend|endpoint|rest|graphql|database|postgres|prisma)\b/i.test(lower)) return "backend";
   if (/\b(react|next\.?js|vue|svelte|tailwind|html|css|web app|website|landing page|login page|navbar|dashboard)\b/i.test(lower)) {

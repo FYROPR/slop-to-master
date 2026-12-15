@@ -156,6 +156,22 @@ describe("translation engine", () => {
       const mobileRes = translatePrompt({ prompt: "build me an Expo React Native mobile app for habit tracking" });
       expect(mobileRes.archetype).toBe("mobile");
       expect(mobileRes.masterPrompt).toContain("KeyboardAvoidingView");
+
+      const secRes = translatePrompt({ prompt: "run a security audit and harden my backend API against SQLi and IDOR" });
+      expect(secRes.archetype).toBe("security");
+      expect(secRes.masterPrompt).toContain("IDOR");
+
+      const devopsRes = translatePrompt({ prompt: "write a Dockerfile and GitHub Actions CI/CD deployment pipeline" });
+      expect(devopsRes.archetype).toBe("devops");
+      expect(devopsRes.masterPrompt).toContain("non-root");
+
+      const dbRes = translatePrompt({ prompt: "design a Postgres database schema with migrations and RLS" });
+      expect(dbRes.archetype).toBe("database");
+      expect(dbRes.masterPrompt).toContain("N+1");
+
+      const autoRes = translatePrompt({ prompt: "build a Playwright browser automation ETL data pipeline" });
+      expect(autoRes.archetype).toBe("automation");
+      expect(autoRes.masterPrompt).toContain("idempotent");
     } finally {
       if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
       else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;

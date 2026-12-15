@@ -7,6 +7,10 @@ export const PRO_ARCHETYPES: ReadonlySet<Archetype> = new Set<Archetype>([
   "ai_agent",
   "saas",
   "mobile",
+  "security",
+  "devops",
+  "database",
+  "automation",
 ]);
 
 export function isProArchetype(archetype: Archetype): boolean {
@@ -177,6 +181,108 @@ export const PLAYBOOKS: Record<Archetype, Playbook> = {
     ],
     stopRules: [
       "Stop and ask before ejecting from Expo managed workflow or adding paid native SDKs.",
+    ],
+  },
+
+  security: {
+    id: "security",
+    title: "Security Audit, Backend Hardening & Defense (Pro)",
+    role: "Principal Application Security Engineer",
+    summary: "Finds and patches real vulnerabilities (OWASP Top 10, IDOR, SQLi, XSS, SSRF, secrets leaks, weak auth, CVE dependencies) with regression tests.",
+    seniorChecklist: [
+      "Threat-model every trust boundary first: auth/session validation, object-level ownership checks (prevent IDOR), input validation, and file/path handling.",
+      "Eliminate injection & traversal classes: parameterized queries only (zero string-interpolated SQL), strict HTML escaping/CSP, realpath/allowlist checks for file paths, and symlink/null-byte refusal.",
+      "Harden HTTP & backend headers: strict CORS allowlist (never `*` with credentials), `HttpOnly` + `Secure` + `SameSite` cookies, rate limiting on auth/write routes, and generic error responses (no stack traces).",
+      "Audit dependencies (`npm audit` / `pip-audit`) and scan for accidentally committed secrets, hardcoded tokens, or overly broad permissions.",
+      "Write automated security regression tests proving unauthorized users, malformed payloads, and traversal attempts are cleanly rejected (400/401/403).",
+    ],
+    defaultConstraints: [
+      "Never weaken security checks, bypass auth, or disable lint/TLS verification to make a test pass.",
+      "Never log passwords, tokens, session cookies, or raw PII.",
+      "Preserve legitimate user flows while closing every identified attack vector.",
+    ],
+    defaultDoneWhen: [
+      "All identified high/critical vulnerabilities and dependency CVEs are patched with zero regressions.",
+      "Security regression tests prove unauthorized/malicious inputs are rejected cleanly.",
+      "Build, typecheck, and `npm audit` (or equivalent) pass cleanly.",
+    ],
+    stopRules: [
+      "Stop and ask before rotating production secrets, changing live auth providers, or breaking public API contracts.",
+    ],
+  },
+
+  devops: {
+    id: "devops",
+    title: "DevOps, Docker, CI/CD & Cloud Deployment (Pro)",
+    role: "Staff Platform & DevOps Engineer",
+    summary: "Builds reproducible multi-stage Dockerfiles, fast CI/CD pipelines, healthchecks, and zero-downtime cloud deploys without leaked secrets.",
+    seniorChecklist: [
+      "Use lean multi-stage Docker builds pinned to specific base image tags, running as a non-root user with a clean `.dockerignore` and `HEALTHCHECK`.",
+      "Design fast CI/CD pipelines (GitHub Actions / GitLab CI) with dependency caching, parallel typecheck/lint/test/audit gates, and explicit least-privilege `permissions:`.",
+      "Externalize all environment config and secrets via runtime env vars / secret managers (never baked into Docker layers or git).",
+      "Include graceful shutdown handling (`SIGTERM`/`SIGINT`), structured logging, and a clear rollback/recovery path.",
+      "Validate configs locally (`docker build`, YAML/syntax validation, dry-run checks) before reporting done.",
+    ],
+    defaultConstraints: [
+      "Never hardcode credentials, SSH keys, or `.env` files inside Dockerfiles or CI workflows.",
+      "Pin major/minor tool versions to prevent surprise CI breakages.",
+      "Keep images and pipelines fast and minimal (YAGNI).",
+    ],
+    defaultDoneWhen: [
+      "Container builds cleanly and starts as non-root with a passing healthcheck (or CI workflow syntax & test gates pass).",
+      "Zero secrets are baked into layers or committed to version control.",
+    ],
+    stopRules: [
+      "Stop and ask before provisioning paid cloud infrastructure, modifying live production DNS/SSL, or deleting stateful volumes.",
+    ],
+  },
+
+  database: {
+    id: "database",
+    title: "Database Architecture, Migrations & Performance (Pro)",
+    role: "Principal Database & Data Systems Engineer",
+    summary: "Designs clean schemas, safe zero-downtime migrations, Row-Level Security (RLS), optimal indexes, and eliminates N+1 query bottlenecks.",
+    seniorChecklist: [
+      "Model clear entities with proper primary keys, foreign keys, `NOT NULL` constraints, timestamps, and explicit cascade/restrict rules.",
+      "Add targeted single and composite indexes matching actual read/filter/sort patterns (avoid over-indexing write-heavy tables).",
+      "Eliminate N+1 queries using joins, eager loading, or batched lookups, and wrap multi-step writes in atomic transactions.",
+      "For multi-tenant / Supabase / Postgres apps: enforce Row-Level Security (RLS) policies and least-privilege DB roles.",
+      "Write reversible, idempotent migrations and seed/verification scripts tested against a clean database.",
+    ],
+    defaultConstraints: [
+      "Never run destructive migrations (`DROP TABLE`, `DROP COLUMN`, data-loss type changes) without an explicit backup/expand-contract plan.",
+      "Use parameterized queries / typed ORM builders only — zero raw string concatenation.",
+    ],
+    defaultDoneWhen: [
+      "Schema, migrations, indexes, and queries apply cleanly and pass automated data/integration tests.",
+      "Zero N+1 patterns or unprotected multi-tenant data leaks remain.",
+    ],
+    stopRules: [
+      "Stop and ask before running destructive migrations against an existing database with live data.",
+    ],
+  },
+
+  automation: {
+    id: "automation",
+    title: "Data Pipelines, ETL & Browser Automation (Pro)",
+    role: "Staff Automation & Data Pipeline Engineer",
+    summary: "Builds resilient, idempotent automation scripts, Playwright workflows, and ETL data pipelines with rate limits, retries, and structured output validation.",
+    seniorChecklist: [
+      "Design every pipeline step to be idempotent and resumable (deduplicate records, checkpoint progress, and avoid corrupting partial outputs).",
+      "Use resilient selectors (`data-testid`, ARIA roles, semantic queries — never brittle deep CSS/XPath chains) and explicit waits (never arbitrary `sleep` loops).",
+      "Handle transient failures cleanly: bounded retries with exponential backoff, rate limiting, timeouts, and structured error logs.",
+      "Validate extracted/transformed records against a strict schema (Zod/Pydantic) before exporting to CSV, JSON, Sheets, or a database.",
+      "Test on a small sample batch first and verify the exact output schema and record counts.",
+    ],
+    defaultConstraints: [
+      "Respect site access controls, terms, and rate limits — never attempt to bypass CAPTCHAs, auth walls, or security controls.",
+      "Never hardcode credentials or cookies in scripts; load them securely from environment variables.",
+    ],
+    defaultDoneWhen: [
+      "The automation/pipeline runs cleanly end-to-end on sample data with validated, deduplicated output and zero unhandled errors.",
+    ],
+    stopRules: [
+      "Stop and ask if a target site requires authentication, hits a CAPTCHA/anti-bot gate, or needs paid API access.",
     ],
   },
 
@@ -407,6 +513,30 @@ export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[]
     ];
   }
 
+  if (platform === "security_hardening") {
+    return [
+      "**Defense-in-Depth Backend Security:** Enforce server-side auth + object ownership (anti-IDOR), parameterized queries, strict CORS/CSP/cookie flags, rate limiting, realpath/symlink path guards, and 0 high/critical CVEs (`npm audit`).",
+    ];
+  }
+
+  if (platform === "devops_cloud") {
+    return [
+      "**Container & CI/CD Hygiene:** Multi-stage non-root Dockerfiles with `.dockerignore` + `HEALTHCHECK`, least-privilege GitHub Actions workflows, runtime-only secrets, and graceful `SIGTERM` shutdown.",
+    ];
+  }
+
+  if (platform === "database_layer") {
+    return [
+      "**Data Integrity & Performance:** Typed migrations, foreign keys + composite indexes for real query patterns, atomic transactions, RLS policies where applicable, and zero N+1 queries.",
+    ];
+  }
+
+  if (platform === "automation_etl") {
+    return [
+      "**Resilient Automation Pipeline:** Idempotent checkpoints, semantic selectors + explicit waits, exponential backoff with rate limits, and Zod/Pydantic output validation.",
+    ];
+  }
+
   return [];
 }
 
@@ -464,6 +594,31 @@ export function getSelfAuditRubric(archetype: Archetype, platform: DomainPlatfor
   if (archetype === "mobile") {
     return [
       "Are SafeArea insets, KeyboardAvoidingView, >=44pt tap targets, and secure token storage properly implemented?",
+    ];
+  }
+
+  if (archetype === "security") {
+    return [
+      "Did I verify unauthorized users, SQLi/XSS/traversal payloads, and missing auth headers are rejected with 400/401/403 in automated tests?",
+      "Are all dependencies clean (`npm audit` / 0 high/critical CVEs) and zero secrets or stack traces leaked?",
+    ];
+  }
+
+  if (archetype === "devops") {
+    return [
+      "Does the container run as a non-root user with zero baked-in secrets, a `.dockerignore`, and a working healthcheck/CI validation?",
+    ];
+  }
+
+  if (archetype === "database") {
+    return [
+      "Are migrations safe/reversible, queries indexed without N+1 loops, and multi-tenant ownership/RLS enforced?",
+    ];
+  }
+
+  if (archetype === "automation") {
+    return [
+      "Is the pipeline idempotent with schema-validated output, bounded retries, and zero hardcoded credentials or brittle sleeps?",
     ];
   }
 

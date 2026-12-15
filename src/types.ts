@@ -10,7 +10,11 @@ export type Archetype =
   | "image"
   | "ai_agent"
   | "saas"
-  | "mobile";
+  | "mobile"
+  | "security"
+  | "devops"
+  | "database"
+  | "automation";
 
 export type DomainPlatform =
   | "roblox"
@@ -26,6 +30,10 @@ export type DomainPlatform =
   | "ai_sdk"
   | "saas_stack"
   | "mobile_app"
+  | "security_hardening"
+  | "devops_cloud"
+  | "database_layer"
+  | "automation_etl"
   | "web"
   | "backend"
   | "cli"

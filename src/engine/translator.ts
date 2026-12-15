@@ -267,7 +267,7 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
   let masterPrompt = buildMasterPromptContract(playbook, workspace, diagnostics, options.answers);
   if (gatedProPack) {
     const proTitle = PLAYBOOKS[detectedArchetype].title;
-    masterPrompt += `\n\n> **Slop-to-Master Pro (${proTitle}):** Unlock all 6 Pro Playbook Packs — **Game Dev & 3D (Roblox/Blender/Unity/Godot)**, **Programmatic Video (Remotion/FFmpeg/Manim)**, **Programmatic Image & Art**, **AI Agents & RAG**, **Full-Stack SaaS & Payments**, and **Mobile Apps** ($3/mo: https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4 | $19 Lifetime: https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE). Run \`slop-to-master activate <key>\` to unlock.`;
+    masterPrompt += `\n\n> **Slop-to-Master Pro (${proTitle}):** Unlock all 10 Pro Playbook Packs — **Video Gen**, **Image Gen**, **Game Dev & 3D**, **AI Agents & RAG**, **SaaS & Payments**, **Mobile Apps**, **Security Hardening**, **DevOps & Docker**, **Database & RLS**, and **Data/Browser Automation** ($3/mo: https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4 | $19 Lifetime: https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE). Run \`slop-to-master activate <key>\` to unlock.`;
   }
   const aiDirective = buildAiDirective(status, questions, clarity.score, diagnostics);
 

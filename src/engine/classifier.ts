@@ -27,6 +27,26 @@ const ARCHETYPE_PATTERNS: Array<{ archetype: Archetype; weight: number; regex: R
     regex: /\b(react\s+native|expo|flutter|swiftui|ios\s+app|android\s+app|mobile\s+app)\b/i,
   },
   {
+    archetype: "security",
+    weight: 4.5,
+    regex: /\b(security\s+audit|harden|pentest|vulnerability|vulnerabilities|owasp|sqli|xss|csrf|ssrf|idor|rate\s+limit|not\s+secure|get(ting)?\s+hacked|secure\s+(my|the)\s+(backend|api|app|mcp|server))\b/i,
+  },
+  {
+    archetype: "devops",
+    weight: 4.0,
+    regex: /\b(docker|dockerfile|docker-compose|kubernetes|k8s|ci\/cd|github\s+actions|terraform|deploy(ment)?\s+pipeline|nginx|containerize)\b/i,
+  },
+  {
+    archetype: "database",
+    weight: 3.5,
+    regex: /\b(database\s+schema|migration|prisma\s+schema|drizzle\s+schema|rls\b|row[- ]level\s+security|sql\s+index|n\+1|query\s+performance|normalize\s+db)\b/i,
+  },
+  {
+    archetype: "automation",
+    weight: 4.0,
+    regex: /\b(scrape|scraper|scraping|playwright\s+bot|browser\s+automation|etl\b|data\s+pipeline|automate\s+workflow|batch\s+pipeline)\b/i,
+  },
+  {
     archetype: "game",
     weight: 4,
     regex: /\b(game|roblox|roblox studio|unity|godot|unreal|blender|3d\s+models?|hill\s+climb|racing|physics|wheelie|stoppie|biome|terrain|tires?|vfx|particles?|player|npc|enemy|fps|platformer|rpg|shooter)\b/i,
@@ -75,6 +95,10 @@ export function classifyArchetype(
     ai_agent: 0,
     saas: 0,
     mobile: 0,
+    security: 0,
+    devops: 0,
+    database: 0,
+    automation: 0,
     greenfield: 0,
     feature: 0,
     ui: 0,
@@ -104,6 +128,14 @@ export function classifyArchetype(
       scores.saas += 5;
     } else if (diagnostics.platform === "mobile_app") {
       scores.mobile += 6;
+    } else if (diagnostics.platform === "security_hardening") {
+      scores.security += 6;
+    } else if (diagnostics.platform === "devops_cloud") {
+      scores.devops += 6;
+    } else if (diagnostics.platform === "database_layer") {
+      scores.database += 5;
+    } else if (diagnostics.platform === "automation_etl") {
+      scores.automation += 5;
     }
   }
 
@@ -113,7 +145,11 @@ export function classifyArchetype(
     scores.image > 0 ||
     scores.ai_agent > 0 ||
     scores.saas > 0 ||
-    scores.mobile > 0;
+    scores.mobile > 0 ||
+    scores.security > 0 ||
+    scores.devops > 0 ||
+    scores.database > 0 ||
+    scores.automation > 0;
 
   // Strong workspace-aware bias: an empty folder almost always means greenfield (unless specialized)
   if (workspace.isGreenfield && scores.bugfix === 0 && scores.refactor === 0 && !hasSpecializedScore) {

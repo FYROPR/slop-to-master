@@ -183,8 +183,8 @@ async function main(): Promise<void> {
       console.log(`Source: ${status.source}${status.provider ? ` (${status.provider})` : ""}`);
       if (status.expiresAt) console.log(`Expires: ${status.expiresAt}`);
     } else {
-      console.log(`Upgrade to Pro ($3/mo or $19 lifetime) to unlock all 6 Pro Packs:`);
-      console.log(`  Game Dev & 3D | Programmatic Video | Programmatic Image | AI Agents & RAG | SaaS & Payments | Mobile Apps`);
+      console.log(`Upgrade to Pro ($3/mo or $19 lifetime) to unlock all 10 Pro Packs:`);
+      console.log(`  Video Gen | Image Gen | Game Dev & 3D | AI Agents | SaaS & Billing | Mobile | Security | DevOps | Database | Automation`);
     }
     console.log("");
     return;
