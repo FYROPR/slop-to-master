@@ -252,7 +252,7 @@ export function translatePrompt(options: TranslateOptions): TranslationResult {
 
   let masterPrompt = buildMasterPromptContract(playbook, workspace, diagnostics, options.answers);
   if (gatedProGame) {
-    masterPrompt += `\n\n> **Slop-to-Master Pro:** Game Dev & 3D pipelines (Roblox Studio, Blender, Unity, Godot, anti-blob & raycast grounding gates) require a Pro license. Run \`slop-to-master activate <key>\` to unlock.`;
+    masterPrompt += `\n\n> **Slop-to-Master Pro:** Game Dev & 3D pipelines (Roblox Studio, Blender, Unity, Godot, anti-blob & raycast grounding gates) require a Pro license ($3/mo: https://buy.polar.sh/polar_cl_SlZ0VXDWrCiQYiFzhPKFHZTQioOTTJxYJnj632I0pH4 | $19 Lifetime: https://buy.polar.sh/polar_cl_qTX0XJ9wzTe9KcWl1R1IsiBIiz92wVjPdbHCl2KzsrE). Run \`slop-to-master activate <key>\` to unlock.`;
   }
   const aiDirective = buildAiDirective(status, questions, clarity.score, diagnostics);
 

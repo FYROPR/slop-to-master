@@ -21,6 +21,8 @@ export interface LicenseStatus {
   expiresAt?: string | null;
 }
 
+export const DEFAULT_POLAR_ORG_ID = "fc4d1301-2a61-48ae-bbb9-d602f114f2c5";
+
 function getLicenseFilePath(): string {
   const override = process.env.SLOP_TO_MASTER_LICENSE_FILE;
   if (override && override.trim()) {
@@ -90,13 +92,7 @@ export async function activateLicense(
     let customerEmail: string | undefined;
 
     if (provider === "polar") {
-      const orgId = organizationId?.trim() || process.env.SLOP_TO_MASTER_POLAR_ORG_ID?.trim();
-      if (!orgId) {
-        return {
-          ok: false,
-          message: "Missing Polar organization ID. Pass --org <your-polar-org-id> or set SLOP_TO_MASTER_POLAR_ORG_ID.",
-        };
-      }
+      const orgId = organizationId?.trim() || process.env.SLOP_TO_MASTER_POLAR_ORG_ID?.trim() || DEFAULT_POLAR_ORG_ID;
       const res = await fetch("https://api.polar.sh/v1/customer-portal/license-keys/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
