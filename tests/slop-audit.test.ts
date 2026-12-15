@@ -74,4 +74,22 @@ describe("deterministic AI-slop auditor", () => {
     expect(report.grade).toBe("Clean");
     expect(report.findings).toEqual([]);
   });
+
+  it("catches Tier-2 tasteful AI slop (eyebrow kickers and italic-accented h1)", () => {
+    const dir = makeTempDir("stm-tier2-");
+    fs.writeFileSync(
+      path.join(dir, "index.html"),
+      `<!DOCTYPE html>
+<html><body>
+  <p class="hero-kicker">HARVEST RELEASE · WINTER 2026</p>
+  <h1>Roasted for <em>clarity</em> and sweetness</h1>
+</body></html>`
+    );
+
+    const report = auditWorkspaceSlop(dir);
+    const ids = report.findings.map((f) => f.id);
+    expect(ids).toContain("ai_eyebrow_kicker");
+    expect(ids).toContain("italic_accent_headline");
+    expect(report.slopScore).toBeGreaterThan(0);
+  });
 });

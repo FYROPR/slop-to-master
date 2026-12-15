@@ -6,7 +6,8 @@ export interface PlaceboMatch extends BuzzwordTranslation {
 }
 
 export const ANTI_SLOP_VISUAL_RULES: string[] = [
-  "NO DEFAULT AI COLOR CLICHÉS: Avoid dark-charcoal + glowing purple/indigo-to-cyan gradients (`indigo-500` blur orbs), fake frosted glassmorphism over neon blobs, and harsh un-tinted `#000`/`#fff` extremes. Prefer tinted neutrals (OKLCH/warm-or-cool grays) with a disciplined <=10% accent color budget.",
+  "NO DEFAULT AI COLOR CLICHÉS (TIER-1 OR TIER-2): Avoid BOTH the dark-charcoal + purple/indigo neon gradient trope AND the 'tasteful AI default' fallback (warm cream paper + serif + terracotta/rust accent + italic-colored words in the `<h1>`). Choose an intentional palette grounded in the actual brand with a disciplined <=10% accent budget.",
+  "NO EYEBROW KICKERS OR 3-STAT HERO STRIPS: Do NOT slap a tiny uppercase tracked-out mono eyebrow/kicker with a middot (`HARVEST RELEASE · WINTER 2026`, `INTRODUCING · V2`) above the `<h1>`, and do NOT default to the cliché `2 CTA buttons + horizontal 3-column mini-stat row` hero formula.",
   "NO CARD FATIGUE OR ICON-TILE SOUP: Avoid cookie-cutter 3-card/6-card symmetrical grids with glowing mini-icon tiles, never nest cards inside cards, and avoid status-chip/badge soup.",
   "INTENTIONAL TYPOGRAPHY & ACCESSIBLE HIERARCHY: Do not default blindly to plain Inter/Roboto with uniform `rounded-xl` boxes everywhere—pair intentional display + body typography, keep sequential heading levels (`h1 → h2 → h3`), and never put muted gray text over saturated backgrounds.",
 ];
