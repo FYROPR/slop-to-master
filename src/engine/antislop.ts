@@ -22,6 +22,18 @@ export const ANTI_SLOP_COPY_RULES: string[] = [
   'NO AI MARKETING BUZZWORDS: Ban cliché filler words and openings in UI copy/docs — never use "delve", "elevate", "seamless", "tapestry", "unlock your potential", "empower your workflow", "game-changer", "robust", "in today\'s fast-paced digital landscape", or "testament to". Write crisp, concrete, human copy.',
 ];
 
+export const ANTI_SLOP_GAME_RULES: string[] = [
+  "NO PRIMITIVE-SHAPE OR MELTED-BLOB GAME SLOP: Never pass off boxy Roblox `Part` vehicles, stacked green `Ball` snowman trees, or melted Python `bmesh` blobs as 'realistic' 3D models—use real asset sourcing/generation or honest hard-surface topology + baked PBR maps.",
+  "NO FLOATING PROPS OR VOID-STRIP MAPS: Every tree, rock, building, and sign must be raycast-grounded and sunk 15%–25% into slopes, surrounded by horizon terrain/atmosphere so the map never floats in an empty blue void.",
+  "NO INSIDE-OUT NORMALS OR DEBUG CLUTTER: Recalculate outward face normals before every mesh export (no relying on `DoubleSided`), hide physics constraint/attachment debug lines in play mode, and pad every `SurfaceGui` so text never clips.",
+  "NO FAKE PLAYTEST VERIFICATION: Never claim 'verified' from '0 console errors' alone—actively test `W/A/S/D` movement/steering directions (`A`=left, `D`=right), camera framing, and close-up + wide screenshots.",
+];
+
+export const ANTI_SLOP_MEDIA_RULES: string[] = [
+  "NO POWERPOINT OR LINEAR-TWEEN MEDIA SLOP: Never render programmatic videos as static slides with stiff linear motion—use spring/bezier easing, deliberate scene pacing, safe margins, and extract real rendered frames for visual QA.",
+  "NO GENERIC AI GRAPHICS CLICHÉS: Avoid plastic over-saturated cyan/magenta neon lighting, default system fonts, overlapping/clipped titles, or blurry low-DPI rasters.",
+];
+
 interface PlaceboRule {
   id: string;
   regex: RegExp;
@@ -101,20 +113,27 @@ export function detectPlaceboPhrases(prompt: string): PlaceboMatch[] {
 export function getAntiSlopChecklist(archetype: Archetype, explicitAntiSlop: boolean): string[] {
   const rules: string[] = [];
 
-  const needsVisual =
-    explicitAntiSlop || ["ui", "greenfield", "video", "image", "mobile", "saas"].includes(archetype);
-  const needsCopy =
-    explicitAntiSlop || ["ui", "greenfield", "video", "image", "saas"].includes(archetype);
-
-  if (needsVisual) {
-    rules.push(...ANTI_SLOP_VISUAL_RULES);
+  if (archetype === "game") {
+    rules.push(...ANTI_SLOP_GAME_RULES);
+    rules.push(...ANTI_SLOP_CODE_RULES);
+    return rules;
   }
-  // Code anti-slop rules apply to every coding/engineering archetype
-  rules.push(...ANTI_SLOP_CODE_RULES);
 
-  if (needsCopy) {
+  if (archetype === "video" || archetype === "image") {
+    rules.push(...ANTI_SLOP_MEDIA_RULES);
+    rules.push(...ANTI_SLOP_COPY_RULES);
+    rules.push(...ANTI_SLOP_CODE_RULES);
+    return rules;
+  }
+
+  const isWebOrAppUi = ["ui", "greenfield", "mobile", "saas"].includes(archetype);
+  if (isWebOrAppUi || (explicitAntiSlop && archetype === "feature")) {
+    rules.push(...ANTI_SLOP_VISUAL_RULES);
     rules.push(...ANTI_SLOP_COPY_RULES);
   }
+
+  // Code anti-slop rules apply to every coding/engineering archetype
+  rules.push(...ANTI_SLOP_CODE_RULES);
 
   return rules;
 }

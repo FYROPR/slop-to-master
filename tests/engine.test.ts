@@ -194,6 +194,23 @@ describe("translation engine", () => {
     expect(res.masterPrompt).toContain("make no mistakes / zero bugs (placebo phrase)");
   });
 
+  it("uses domain-specific Game Anti-Slop rules (NOT website CSS rules) when 'no AI slop' is used on a 3D game", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_KEY = "STM-PRO-TEST-KEY-999";
+    try {
+      const res = translatePrompt({
+        prompt: "build me a realistic 3d tank battle game in roblox studio, no AI slop",
+      });
+      expect(res.archetype).toBe("game");
+      expect(res.masterPrompt).toContain("NO PRIMITIVE-SHAPE OR MELTED-BLOB GAME SLOP");
+      expect(res.masterPrompt).toContain("NO FLOATING PROPS OR VOID-STRIP MAPS");
+      expect(res.masterPrompt).not.toContain("THE LOGO SWAP TEST");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+    }
+  });
+
   it("marks already-clear prompts as already_clear without blocking", () => {
     const repoDir = makeTempDir("stm-clear-");
     fs.writeFileSync(
