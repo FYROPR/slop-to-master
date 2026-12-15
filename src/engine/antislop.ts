@@ -6,10 +6,10 @@ export interface PlaceboMatch extends BuzzwordTranslation {
 }
 
 export const ANTI_SLOP_VISUAL_RULES: string[] = [
-  "NO DEFAULT AI COLOR CLICHÉS (TIER-1 OR TIER-2): Avoid BOTH the dark-charcoal + purple/indigo neon gradient trope AND the 'tasteful AI default' fallback (warm cream paper + serif + terracotta/rust accent + italic-colored words in the `<h1>`). Choose an intentional palette grounded in the actual brand with a disciplined <=10% accent budget.",
-  "NO EYEBROW KICKERS OR 3-STAT HERO STRIPS: Do NOT slap a tiny uppercase tracked-out mono eyebrow/kicker with a middot (`HARVEST RELEASE · WINTER 2026`, `INTRODUCING · V2`) above the `<h1>`, and do NOT default to the cliché `2 CTA buttons + horizontal 3-column mini-stat row` hero formula.",
-  "NO CARD FATIGUE OR ICON-TILE SOUP: Avoid cookie-cutter 3-card/6-card symmetrical grids with glowing mini-icon tiles, never nest cards inside cards, and avoid status-chip/badge soup.",
-  "INTENTIONAL TYPOGRAPHY & ACCESSIBLE HIERARCHY: Do not default blindly to plain Inter/Roboto with uniform `rounded-xl` boxes everywhere—pair intentional display + body typography, keep sequential heading levels (`h1 → h2 → h3`), and never put muted gray text over saturated backgrounds.",
+  "THE LOGO SWAP TEST (ROOT DEFINITION OF AI SLOP): AI slop is generic template assembly—if you could swap the logo and 3 nouns and the exact same layout would work for a SaaS app, a dentist, or a coffee shop, it is AI slop. Design from the specific subject matter, not a statistical average template.",
+  "COMMIT TO AN AUTHENTIC VISUAL DIRECTION: Before writing CSS, choose a real-world aesthetic rooted in this brand/domain (e.g., print editorial, industrial spec sheet, tactile café menu, gallery catalog) and let it drive palette, typography, and layout—never fall back on default AI clichés (neither dark charcoal + purple/cyan neon gradients nor the 'tasteful AI' cream + terracotta + italic-serif + uppercase `LABEL · 2026` kicker template).",
+  "EARN EVERY ELEMENT (ZERO TEMPLATE FILLER): Never add eyebrow kickers, 3-column mini-stat strips, symmetrical 3-card icon grids, nested cards-inside-cards, status-chip soup, or fake logos just to fill space—every section must serve a real user need.",
+  "INTENTIONAL TYPOGRAPHY & HIERARCHY: Pair expressive, purposeful fonts (not plain default Inter/Roboto everywhere), maintain sequential headings (`h1 → h2 → h3`), use tinted neutrals with a disciplined <=10% accent budget, and prefer real imagery or interactive product proof over fake nested CSS mockups.",
 ];
 
 export const ANTI_SLOP_CODE_RULES: string[] = [

@@ -188,7 +188,7 @@ describe("translation engine", () => {
     expect(res.diagnostics.explicitAntiSlop).toBe(true);
     expect(res.diagnostics.needsImprovementTriage).toBe(true);
     expect(res.masterPrompt).toContain("## ANTI-AI-SLOP GUARDRAILS");
-    expect(res.masterPrompt).toContain("NO DEFAULT AI COLOR CLICHÉS");
+    expect(res.masterPrompt).toContain("THE LOGO SWAP TEST");
     expect(res.masterPrompt).toContain("NO TUTORIAL COMMENTS OR LOG EMOJIS");
     expect(res.masterPrompt).toContain("NO AI MARKETING BUZZWORDS");
     expect(res.masterPrompt).toContain("make no mistakes / zero bugs (placebo phrase)");
