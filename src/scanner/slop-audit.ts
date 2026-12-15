@@ -182,6 +182,28 @@ const SLOP_RULES: SlopRule[] = [
   },
 ];
 
+function checkStructuralHeroSlop(content: string, relFile: string, findings: SlopFinding[]): number {
+  let penalty = 0;
+  // Detect ANY short <p>/<span>/<div> immediately preceding <h1> (catches kickers in any language or class name)
+  const preH1Kicker = /<(p|span|div)\b[^>]*>([^<]{2,60})<\/\1>\s*<h1\b/i.exec(content);
+  if (preH1Kicker && !findings.some((f) => f.id === "ai_eyebrow_kicker" && f.file === relFile)) {
+    const beforeMatch = content.slice(0, preH1Kicker.index);
+    const lineNum = beforeMatch.split(/\r?\n/).length;
+    findings.push({
+      id: "ai_eyebrow_kicker",
+      severity: "P2",
+      category: "visual",
+      file: relFile,
+      line: lineNum,
+      snippet: preH1Kicker[0].replace(/\s+/g, " ").slice(0, 120),
+      message: "Structural AI kicker/eyebrow element detected immediately above `<h1>`.",
+      fix: "Remove the decorative kicker above `<h1>` and let the headline and layout composition lead directly.",
+    });
+    penalty += 10;
+  }
+  return penalty;
+}
+
 function checkSkippedHeadings(content: string, relFile: string, findings: SlopFinding[]): number {
   const levels = Array.from(content.matchAll(/<h([1-6])\b/gi)).map((m) => Number(m[1]));
   let penalty = 0;
@@ -328,6 +350,7 @@ export function auditWorkspaceSlop(targetPath?: string): SlopAuditReport {
     }
 
     if (UI_EXTS.has(file.ext) && report.findings.length < MAX_FINDINGS) {
+      totalPenalty += checkStructuralHeroSlop(content, file.rel, report.findings);
       totalPenalty += checkSkippedHeadings(content, file.rel, report.findings);
     }
   }
