@@ -11,6 +11,8 @@ export const PRO_ARCHETYPES: ReadonlySet<Archetype> = new Set<Archetype>([
   "devops",
   "database",
   "automation",
+  "chrome_ext",
+  "desktop",
 ]);
 
 export function isProArchetype(archetype: Archetype): boolean {
@@ -293,10 +295,11 @@ export const PLAYBOOKS: Record<Archetype, Playbook> = {
     summary: "Turns a rough app idea into a clean, runnable vertical slice with sensible stack defaults, structure, and real end-to-end verification.",
     seniorChecklist: [
       "Choose a minimal, proven tech stack with fast local dev startup and zero unnecessary boilerplate.",
-      "Establish a clean folder structure separating UI/entry points, core business logic, and data/state.",
-      "Implement the core end-to-end user flow first (vertical slice) with realistic domain data (no 'Lorem ipsum' or broken stubs).",
+      "Establish a clean folder structure separating UI/entry points, backend API routes/controllers, core business logic, and persistent data/storage.",
+      "REAL FULL-STACK FUNCTIONALITY (UNLESS STATIC MOCKUP REQUESTED): For any website with interactive flows (orders, reservations, bookings, carts, contact forms, signups, accounts, or CRUD), build a real backend API (e.g. Express/Hono/Fastify or Next.js Route Handlers) backed by real persistent storage (e.g. SQLite or Postgres) with server-side validation—NEVER fake submissions with client-side `Math.random()` IDs or hardcoded arrays that reset on reload.",
+      "Implement the core end-to-end user flow first (vertical slice) with realistic domain data (no 'Lorem ipsum' or broken stubs) and seeded database records.",
       "Include essential states: initial/empty state, loading state, inline validation, and clear error feedback.",
-      "Add a README with exact install, dev, and test commands so the project runs cleanly from scratch.",
+      "Add a README with exact install, dev/server startup, database seed, and test commands so the project runs cleanly from scratch.",
     ],
     defaultConstraints: [
       "Avoid over-engineering (YAGNI) — build only what serves the core user goal.",
@@ -305,8 +308,8 @@ export const PLAYBOOKS: Record<Archetype, Playbook> = {
     ],
     defaultDoneWhen: [
       "The project installs and builds cleanly with zero TypeScript/syntax errors.",
-      "The primary user flow works end-to-end without console or runtime crashes.",
-      "Automated tests and/or live runtime verification pass with concrete observed output.",
+      "The primary user flow works end-to-end without console or runtime crashes, and interactive submissions (forms, orders, bookings, CRUD) actually persist in the backend/database across reloads (unless static mockup was explicitly requested).",
+      "Automated tests and/or live runtime verification (including API write → read round-trip) pass with concrete observed output.",
     ],
     stopRules: [
       "Stop and ask before adding paid third-party services, cloud infrastructure, or authentication providers not requested.",
@@ -451,6 +454,79 @@ export const PLAYBOOKS: Record<Archetype, Playbook> = {
       "Stop and ask before renaming public exports or changing file paths imported by external consumers.",
     ],
   },
+
+  chrome_ext: {
+    id: "chrome_ext",
+    title: "Browser Extension — Manifest V3 (Pro)",
+    role: "Staff Browser Extension Architect",
+    summary: "Builds Manifest V3 Chrome/Firefox extensions with minimal host permissions, resilient service workers, strict CSP, and clean popup/content messaging.",
+    seniorChecklist: [
+      "Use Manifest V3 (`manifest_version: 3`) with the minimum required `permissions` and `host_permissions` (prefer `activeTab` over `<all_urls>`).",
+      "Keep the background service worker stateless—persist state in `chrome.storage.local` / `chrome.storage.sync` instead of global in-memory variables that reset on sleep.",
+      "Validate all messages passed between content scripts, popup/options UI, and the background worker; never inject unsanitized HTML into host pages.",
+      "Handle content-script edge cases cleanly (SPA navigation, missing DOM selectors, restricted `chrome://` pages).",
+      "Build and test loading the unpacked extension and verifying popup, storage, and message passing.",
+    ],
+    defaultConstraints: [
+      "Never use Manifest V2, `eval()`, remote hosted JS, or `<all_urls>` unless strictly required and approved.",
+      "Never hardcode secrets or API keys inside extension bundles (anyone can inspect `.crx` files).",
+    ],
+    defaultDoneWhen: [
+      "Extension builds cleanly with valid `manifest.json` (MV3), icons, and zero CSP violations.",
+      "Core popup, storage persistence, and messaging flows work across page reloads.",
+    ],
+    stopRules: [
+      "Stop and ask before requesting broad host permissions (`<all_urls>`) or collecting user browsing data.",
+    ],
+  },
+
+  desktop: {
+    id: "desktop",
+    title: "Desktop App — Electron / Tauri (Pro)",
+    role: "Principal Desktop Systems Engineer",
+    summary: "Architects secure desktop apps with strict IPC boundaries, native OS integration, local SQLite/file persistence, and clean build packaging.",
+    seniorChecklist: [
+      "Enforce strict process isolation: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` (Electron) or scoped Tauri capabilities—never expose raw Node/fs/shell to renderer pages.",
+      "Define a minimal, typed preload IPC bridge (`ipcMain.handle` / `contextBridge`) validating every argument from the renderer.",
+      "Persist user data cleanly in the OS app-data directory (`app.getPath('userData')`) using SQLite or atomic JSON writes.",
+      "Handle window lifecycle, unsaved changes, single-instance locks, and graceful shutdown cleanly.",
+      "Verify typecheck, build, and automated IPC/unit tests.",
+    ],
+    defaultConstraints: [
+      "Never enable `nodeIntegration: true` or disable `webSecurity`.",
+      "Never load untrusted remote URLs inside privileged renderer windows.",
+    ],
+    defaultDoneWhen: [
+      "Desktop app builds and launches cleanly with typed IPC, persistent local storage, and zero security-flag warnings.",
+    ],
+    stopRules: [
+      "Stop and ask before adding auto-updaters, system-wide hooks, or native binary dependencies.",
+    ],
+  },
+
+  cli_tool: {
+    id: "cli_tool",
+    title: "CLI / Developer Tool",
+    role: "Staff Developer Tools Engineer",
+    summary: "Builds fast, composable command-line tools with clean flags, `--json` output, proper exit codes, and automated CLI tests.",
+    seniorChecklist: [
+      "Support standard CLI conventions: `--help`, `--version`, `--json` (for scripting), and clear subcommands with helpful usage errors.",
+      "Separate streams cleanly: structured results on `stdout`, diagnostics/errors on `stderr`, and semantic exit codes (`0` success, `1` runtime error, `2` usage/validation error).",
+      "Support piping via `stdin` when appropriate and validate all file paths and flags safely.",
+      "Keep startup fast with minimal dependencies and zero noisy debug logs.",
+      "Write automated CLI tests invoking the compiled binary/entrypoint and asserting exit codes + stdout/stderr.",
+    ],
+    defaultConstraints: [
+      "Never write interactive prompts that hang CI pipelines without a `--yes` / `--no-interactive` fallback.",
+      "Never swallow errors or exit `0` when a command failed.",
+    ],
+    defaultDoneWhen: [
+      "CLI builds cleanly, `--help` works, and automated tests verify both success and error exit codes.",
+    ],
+    stopRules: [
+      "Stop and ask before modifying user global configs outside the specified target flags.",
+    ],
+  },
 };
 
 export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[] {
@@ -469,9 +545,11 @@ export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[]
   if (platform === "blender") {
     return [
       "**Asset Sourcing First (No Melted Python Primitives):** Check `get_addon_status` first. For complex photorealistic subjects (cars, characters, creatures, intricate weapons/props), prefer `generate_3d` or `search_assets` when enabled; if those are off and you must model via Python, tell the user upfront what level of detail procedural Python can realistically achieve instead of promising photorealism.",
-      "**Clean Topology, Outward Normals & Grounding:** Build with real-world metric dimensions, applied transforms (`Ctrl+A`), consistent outward face normals (`recalc_face_normals` / `normals_make_consistent(inside=False)` so no faces are inside-out in game engines), smooth shading with weighted normals / bevels (no jagged segmented arches or floating flat glass planes), and rest every object cleanly on `Z = 0` with zero floating parts.",
-      "**Real PBR Materials & Studio Lighting:** Use Principled BSDF with procedural/image micro-detail (bump/normal/roughness variation — never flat plastic colors) and a proper 3-point or HDRI studio lighting setup.",
-      "**Mandatory Multi-Angle Visual QA:** Render and inspect `look(mode='angles', shading='rendered')` from front, side, back, and three-quarter angles, and critically fix any floating parts, broken silhouettes, or bad shading before reporting done.",
+      "**Spatial Layout Lock & 1-to-1 Reference Fidelity:** Before modeling from a photo/reference, write out a verified spatial coordinate map locking exact zone placement (kitchen vs. shower vs. outdoor couch), exact stair topology (straight vs. L-turn vs. 180° U-turn half-landing), solid concrete vs. glass railing boundaries, and exact prop inventory (never invent unrequested props or drop key furniture).",
+      "**Explicit Facing-Direction Math & World-Space Bounding-Box Collision Audit:** Define ONE explicit local forward axis (`+Y`) for every furniture/prop helper and compute inward facing angles with `math.atan2` so zero chairs face backwards away from tables/fire-pits and zero counters face walls. Run a Python world-space `bound_box` overlap check to guarantee zero railings slicing through furniture, zero loungers clipping into water/deck edges, zero backrests poking through seats (hinge at the pivot edge), and zero detached/missing legs.",
+      "**Clean Topology, Outward Normals & Grounding:** Build with real-world metric dimensions, applied transforms (`Ctrl+A`), consistent outward face normals (`recalc_face_normals` / `normals_make_consistent(inside=False)` so no faces are inside-out in game engines), smooth shading with weighted normals / bevels (no jagged segmented arches or floating flat glass planes), and rest every object cleanly on `Z = 0` (or exact terrace height) with zero floating parts.",
+      "**Real PBR Materials & Studio Lighting:** Use Principled BSDF with procedural/image micro-detail (bump/normal/roughness variation — never flat plastic colors) and a proper 3-point or HDRI/Nishita lighting setup.",
+      "**Mandatory Multi-Angle + Close-Up Zone Visual QA:** Render and inspect BOTH `look(mode='angles', shading='rendered')` (front, side, back, 3/4) AND close-up `look` crops of every functional zone (seating/dining groups, pool edge/loungers, staircase, kitchen/counters, balcony corners) to catch backwards props, slicing fences, or broken joints before reporting done.",
     ];
   }
 
@@ -537,6 +615,33 @@ export function getPlatformArchitectureSpecs(platform: DomainPlatform): string[]
     ];
   }
 
+  if (platform === "chrome_ext") {
+    return [
+      "**Manifest V3 Extension Architecture:** Stateless service worker backed by `chrome.storage`, minimal `activeTab` permissions, strict CSP (zero `eval`/remote scripts), and typed `runtime.sendMessage` contracts.",
+    ];
+  }
+
+  if (platform === "desktop_app") {
+    return [
+      "**Desktop Security & Persistence:** `contextIsolation: true` + `nodeIntegration: false`, typed preload IPC bridge with input validation, and OS userData SQLite/atomic file storage.",
+    ];
+  }
+
+  if (platform === "cli") {
+    return [
+      "**Unix-Clean CLI Design:** `--help`, `--version`, `--json`, `stdout` for data vs `stderr` for errors, deterministic exit codes (`0`/`1`/`2`), and non-interactive CI safety.",
+    ];
+  }
+
+  if (platform === "web") {
+    return [
+      "**Real Backend + Persistent Database (No Fake Static Demos):** Unless the user explicitly asked for a static UI mockup, wire every interactive feature (catalog/menu, cart/orders, bookings/reservations, contact/waitlist forms, accounts, CRUD) to real backend API endpoints (`GET`/`POST`/`PATCH`/`DELETE`) backed by persistent storage (e.g. SQLite with `better-sqlite3` or `node:sqlite`, or Postgres/Prisma/Drizzle) with automatic schema initialization and seed data.",
+      "**Zero Fake Confirmations or Discarded Submissions:** NEVER fabricate order/booking confirmation numbers with client-side `Math.random()` or fake `setTimeout('Success!')` handlers. Validate inputs server-side, store the record in the database, update inventory/availability if applicable, and return the real server-generated record ID.",
+      "**End-to-End Persistence & Admin/Lookup Verification:** Provide a clean way to view/verify saved records (e.g. an order lookup endpoint or lightweight `/admin` view) and verify with a real write → reload → read check before reporting done.",
+      "**Honest Third-Party Integrations:** For real payments (Stripe/Polar) or transactional emails (SMTP/Resend), persist the order/message in your database first and wire env-configured server handlers + `.env.example` instead of pretending a payment/email succeeded in client JS.",
+    ];
+  }
+
   return [];
 }
 
@@ -552,8 +657,11 @@ export function getSelfAuditRubric(archetype: Archetype, platform: DomainPlatfor
 
   if (platform === "blender") {
     return [
-      "Did I inspect multi-angle rendered `look` screenshots (front, side, back, 3/4) and honestly verify the silhouette has zero floating parts, melted blobs, or detached panels?",
-      "Is every part grounded properly at `Z = 0` with applied transforms, real PBR roughness/normal detail, and studio/HDRI lighting?",
+      "Did I inspect BOTH multi-angle wide renders AND close-up zone renders (seating/dining, pool edge/loungers, staircase, kitchen/counters, balcony corners) to catch defects invisible from far away?",
+      "Did I verify facing directions (every chair faces INWARD toward its table/fire-pit, kitchen counters/doors face the walkway, zero backwards props)?",
+      "Did I verify via world-space `bound_box` checks and close-ups that ZERO railings slice through furniture, ZERO loungers clip into pool water/walls, ZERO backrests poke through seats, ZERO corners have unintended balustrade gaps, and ZERO legs/parts are detached?",
+      "If recreating a reference photo/building, did I match exact geometry (e.g., straight vs. 180° U-turn half-landing stairs, solid concrete parapet vs. glass fence, exact room/zone positions) without inventing unrequested props or omitting key furniture?",
+      "Is every part grounded properly at `Z = 0` (or exact deck height) with applied transforms, outward normals, real PBR roughness/normal detail, and physical lighting?",
       "If photorealism was requested and `generate_3d`/`search_assets` were disabled, was I honest with the user about procedural Python limits?",
     ];
   }
@@ -622,10 +730,38 @@ export function getSelfAuditRubric(archetype: Archetype, platform: DomainPlatfor
     ];
   }
 
+  if (archetype === "chrome_ext") {
+    return [
+      "Is `manifest.json` valid Manifest V3 with minimal permissions, `chrome.storage` persistence (no fragile service-worker globals), and zero CSP violations?",
+    ];
+  }
+
+  if (archetype === "desktop") {
+    return [
+      "Are `contextIsolation: true` and `nodeIntegration: false` enforced with a validated preload IPC bridge and OS app-data persistence?",
+    ];
+  }
+
+  if (archetype === "cli_tool") {
+    return [
+      "Do `--help`, `--json`, `stdout`/`stderr` separation, and non-zero error exit codes pass automated CLI tests?",
+    ];
+  }
+
   if (archetype === "ui") {
     return [
       "Did I verify the rendered UI on both desktop and mobile sizes with zero clipped text or horizontal overflow?",
       "Do all interactive states (loading, empty, error, focus, hover) actually work?",
+      "If the UI includes forms, orders, bookings, or user data (and static mockup was NOT requested), are they wired to a real backend & persistent database instead of fake `Math.random()` client-side simulations?",
+    ];
+  }
+
+  if (archetype === "greenfield" || platform === "web") {
+    return [
+      "Did I verify the actual end-to-end behavior (not just 'compiled with 0 errors')?",
+      "Do all interactive flows (forms, orders, bookings, carts, signups, CRUD) persist to a real backend & database and survive page/server reloads (NOT fake `Math.random()` / `setTimeout` simulations) — unless the user explicitly asked for a static mockup?",
+      "Did I avoid leaving placeholder stubs or unintegrated files behind?",
+      "Do all tests, typechecks, and builds pass cleanly?",
     ];
   }
 

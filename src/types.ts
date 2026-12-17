@@ -14,7 +14,10 @@ export type Archetype =
   | "security"
   | "devops"
   | "database"
-  | "automation";
+  | "automation"
+  | "chrome_ext"
+  | "desktop"
+  | "cli_tool";
 
 export type DomainPlatform =
   | "roblox"
@@ -34,6 +37,8 @@ export type DomainPlatform =
   | "devops_cloud"
   | "database_layer"
   | "automation_etl"
+  | "chrome_ext"
+  | "desktop_app"
   | "web"
   | "backend"
   | "cli"
@@ -88,6 +93,8 @@ export interface PromptDiagnostics {
   buzzwordTranslations: BuzzwordTranslation[];
   explicitAntiSlop: boolean;
   needsImprovementTriage: boolean;
+  needsFunctionalBackend: boolean;
+  isSecurityCritical: boolean;
   extractedSystems: Record<string, string[]>;
 }
 

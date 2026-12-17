@@ -3,7 +3,7 @@ import path from "node:path";
 import { isPathWithinAllowedRoots, isSecretFile, isSensitiveDirectory } from "./workspace.js";
 
 export type SlopSeverity = "P1" | "P2" | "P3";
-export type SlopCategory = "visual" | "copy" | "code" | "accessibility";
+export type SlopCategory = "visual" | "copy" | "code" | "accessibility" | "security";
 
 export interface SlopFinding {
   id: string;
@@ -37,6 +37,7 @@ const AUDIT_EXTENSIONS = new Set([
   ".vue",
   ".svelte",
   ".astro",
+  ".py",
   ".md",
 ]);
 
@@ -69,6 +70,7 @@ interface SlopRule {
 
 const UI_EXTS = new Set([".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"]);
 const CODE_EXTS = new Set([".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte"]);
+const COPY_EXTS = new Set([...UI_EXTS, ".md"]);
 
 const SLOP_RULES: SlopRule[] = [
   {
@@ -85,10 +87,140 @@ const SLOP_RULES: SlopRule[] = [
     id: "ai_marketing_buzzwords",
     severity: "P2",
     category: "copy",
-    regex: /\b(delve\s+into|elevate\s+your|unlock\s+your\s+(true\s+)?potential|empower\s+your\s+workflow|in\s+today'?s\s+fast[- ]paced|digital\s+landscape|rich\s+tapestry|true\s+testament\s+to|next[- ]generation\s+synergy|game[- ]changer)\b/i,
+    regex: /\b(delve\s+into|elevate\s+your|unlock\s+your\s+(true\s+)?potential|empower\s+your\s+workflow|in\s+today'?s\s+fast[- ]paced|digital\s+landscape|rich\s+tapestry|true\s+testament\s+to|next[- ]generation\s+synergy|game[- ]changer|pivotal\s+role|meticulously\s+crafted|ever[- ]evolving|navigating\s+the\s+complexities|whether\s+you'?re\s+a\b.{3,40}\bor\s+a\b|look\s+no\s+further|foster\s+a\s+culture|seamlessly\s+integrat(e|es|ing)|beacon\s+of|realm\s+of)\b/i,
     message: "Telltale AI marketing buzzword / cliché copy detected.",
     fix: "Rewrite in plain, concrete human language describing what the product actually does.",
     penalty: 10,
+  },
+  {
+    id: "ai_negative_parallelism",
+    severity: "P2",
+    category: "copy",
+    extensions: COPY_EXTS,
+    regex: /\b(it'?s\s+not\s+just|not\s+just\s+a\b|not\s+merely\b|more\s+than\s+just\s+a\b)[^.!?\n]{2,60}([,;—-]\s*(it'?s|but\s+(also\s+)?))/i,
+    message: "Formulaic AI negative-parallelism cliché (`It's not just X, it's Y`) detected.",
+    fix: "State directly what the product or feature actually is without rhetorical pivots.",
+    penalty: 10,
+  },
+  {
+    id: "ai_participle_padding",
+    severity: "P3",
+    category: "copy",
+    extensions: COPY_EXTS,
+    regex: /,\s+(showcasing|underscoring|fostering|marking\s+a\s+pivotal|ensuring\s+seamless|thereby\s+transforming)\b/i,
+    message: "Tacked-on AI `-ing` participle clause inflating significance.",
+    fix: "Cut the trailing `-ing` clause or replace with a short concrete fact.",
+    penalty: 6,
+  },
+  {
+    id: "code_todo_stub",
+    severity: "P1",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /(throw\s+new\s+Error\(\s*['"`]Not\s+implemented['"`]\s*\)|\/\/\s*TODO:\s*(implement|add\s+real|replace\s+with\s+real|wire\s+up|connect\s+to\s+(backend|db|api)))/i,
+    message: "Unfinished stub (`Not implemented` / `TODO: implement`) left in code.",
+    fix: "Finish the real implementation or remove the dead stub before reporting done.",
+    penalty: 14,
+  },
+  {
+    id: "code_narrating_comment",
+    severity: "P3",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /\/\/\s*(increment|decrement|initialize|define|declare|loop\s+through|iterate\s+over)\s+(the\s+)?(counter|variable|state|array|list|index|value)\b/i,
+    message: "Obvious tutorial-style narrating comment detected.",
+    fix: "Remove comments that merely restate syntax; comment only non-obvious why.",
+    penalty: 5,
+  },
+  {
+    id: "code_redundant_boolean_return",
+    severity: "P3",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /if\s*\([^)]+\)\s*\{\s*return\s+(true|false);\s*\}\s*else\s*\{\s*return\s+(false|true);\s*\}/,
+    message: "Verbose AI `if (cond) return true; else return false;` boolean wrapper detected.",
+    fix: "Return the boolean expression directly (e.g., `return Boolean(cond);`).",
+    penalty: 5,
+  },
+  {
+    id: "secret_hardcoded_key",
+    severity: "P1",
+    category: "security",
+    extensions: CODE_EXTS,
+    regex: /(['"`])(sk_live_|sk-proj-|AIzaSy[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|xoxb-[0-9A-Za-z-]{20,})[^'"`\s]*\1/,
+    message: "Hardcoded API key or secret token detected in source code.",
+    fix: "Move all secrets to environment variables (`process.env.*`) and add a `.env.example` placeholder.",
+    penalty: 20,
+  },
+  {
+    id: "security_sql_interpolation",
+    severity: "P1",
+    category: "security",
+    extensions: CODE_EXTS,
+    regex: /`[^`]*\b(SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b[^`]*\$\{/i,
+    message: "String-interpolated SQL query detected (SQL injection risk).",
+    fix: "Use parameterized queries (`?` / `$1` placeholders) or typed ORM query builders.",
+    penalty: 16,
+  },
+  {
+    id: "security_raw_html_xss",
+    severity: "P1",
+    category: "security",
+    extensions: CODE_EXTS,
+    regex: /(dangerouslySetInnerHTML\s*=\s*\{\s*\{\s*__html\s*:|\.innerHTML\s*=\s*(`[^`]*\$\{|[a-zA-Z_$][\w.]*\s*\+))/,
+    message: "Raw HTML injection (`dangerouslySetInnerHTML` / interpolated `.innerHTML`) detected (XSS risk).",
+    fix: "Use `textContent` / JSX text binding or sanitize untrusted HTML with DOMPurify.",
+    penalty: 14,
+  },
+  {
+    id: "a11y_clickable_div_span",
+    severity: "P2",
+    category: "accessibility",
+    extensions: new Set([".jsx", ".tsx", ".vue", ".svelte"]),
+    regex: /<(div|span)\b(?![^>]*\b(role|tabIndex|tabindex)\b)[^>]*\bonClick\s*=/i,
+    message: "Clickable `<div>` or `<span>` without `role=\"button\"` or `tabIndex` (inaccessible to keyboard users).",
+    fix: "Use a semantic `<button type=\"button\">` or add `role=\"button\"` + `tabIndex={0}` + keyboard handler.",
+    penalty: 8,
+  },
+  {
+    id: "a11y_missing_img_alt",
+    severity: "P2",
+    category: "accessibility",
+    extensions: UI_EXTS,
+    regex: /<img\b(?![^>]*\balt\s*=)[^>]*>/i,
+    message: "`<img>` element missing `alt` attribute.",
+    fix: "Add descriptive `alt=\"...\"` text (or `alt=\"\"` if purely decorative).",
+    penalty: 8,
+  },
+  {
+    id: "visual_placeholder_image_url",
+    severity: "P2",
+    category: "visual",
+    extensions: new Set([...UI_EXTS, ...CODE_EXTS]),
+    regex: /https?:\/\/(via\.placeholder\.com|picsum\.photos|source\.unsplash\.com\/random)/i,
+    message: "Generic placeholder image service URL left in UI code.",
+    fix: "Replace with real local assets or subject-specific media.",
+    penalty: 10,
+  },
+  {
+    id: "code_lint_ts_suppression",
+    severity: "P2",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /(\/\/\s*@ts-(ignore|nocheck)|\/\*\s*eslint-disable\b|\/\/\s*eslint-disable-next-line\b)/,
+    message: "TypeScript or ESLint suppression comment hides real type/lint errors.",
+    fix: "Fix the underlying type or lint issue instead of suppressing the checker.",
+    penalty: 8,
+  },
+  {
+    id: "copy_ai_opener_filler",
+    severity: "P2",
+    category: "copy",
+    extensions: COPY_EXTS,
+    regex: /\b(in\s+conclusion\b,?|it\s+is\s+worth\s+noting\s+that\b|as\s+an\s+ai\s+(language\s+)?model\b|it'?s\s+important\s+to\s+remember\s+that\b)/i,
+    message: "Robotic AI transition/filler phrase detected in copy.",
+    fix: "Delete the throat-clearing phrase and state the point directly.",
+    penalty: 8,
   },
   {
     id: "fake_placeholder_social_proof",
@@ -139,6 +271,26 @@ const SLOP_RULES: SlopRule[] = [
     message: "TypeScript `any` escape hatch weakens type safety.",
     fix: "Replace with `unknown` + narrowing or an explicit interface/type.",
     penalty: 6,
+  },
+  {
+    id: "fake_random_confirmation_id",
+    severity: "P1",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /\b(order|booking|reservation|confirm(ation)?|ref(erence)?|ticket|invoice|receipt)[A-Za-z0-9_]*(Id|Num(ber)?|Code|Ref)?\s*[:=][^;\n]*Math\.random\(/i,
+    message: "Fake client-side `Math.random()` order/booking/confirmation ID detected (functional AI slop).",
+    fix: "Persist submissions through a real backend API + database and return the real server-generated record ID.",
+    penalty: 14,
+  },
+  {
+    id: "fake_simulated_submission",
+    severity: "P2",
+    category: "code",
+    extensions: CODE_EXTS,
+    regex: /(\/\/\s*(simulate[ds]?|fake|mock)\s+(api|backend|server|checkout|order|booking|reservation|submit|submission|request|network|delay|payment)|['"`](simulated|fake|mock)\s+(order|booking|reservation|checkout|payment)\b)/i,
+    message: "Simulated/mock frontend submission detected instead of a real backend API call.",
+    fix: "Wire forms and interactive actions to a real backend endpoint with server-side validation and persistent storage.",
+    penalty: 10,
   },
   {
     id: "default_inter_only_font",
@@ -295,6 +447,134 @@ function checkSkippedHeadings(content: string, relFile: string, findings: SlopFi
   return penalty;
 }
 
+function checkBlenderPythonSlop(content: string, relFile: string, findings: SlopFinding[]): number {
+  if (!/\b(import\s+bpy|from\s+bpy\b|import\s+bmesh|from\s+bmesh\b)/.test(content)) {
+    return 0;
+  }
+
+  let penalty = 0;
+
+  // 1. Primitive soup: >= 6 raw primitive_*_add calls without importing real assets or using bevel/subsurf
+  const primitiveMatches = content.match(/bpy\.ops\.mesh\.primitive_(cube|uv_sphere|ico_sphere|cylinder|cone|torus)_add/g);
+  const hasRealImportOrRefine =
+    /\b(import_scene|wm\.obj_import|wm\.gltf_import|wm\.fbx_import|SUBSURF|BEVEL|bmesh\.ops\.bevel)\b/i.test(content);
+  if (primitiveMatches && primitiveMatches.length >= 6 && !hasRealImportOrRefine) {
+    findings.push({
+      id: "blender_primitive_slop",
+      severity: "P1",
+      category: "visual",
+      file: relFile,
+      line: 1,
+      snippet: `${primitiveMatches.length} raw primitive_*_add calls without bevel/subsurf or asset import`,
+      message: "Blender primitive-soup AI slop detected (many raw primitives stacked without bevels or real mesh imports).",
+      fix: "Use `generate_3d` / `search_assets` for complex subjects, or add proper bmesh modeling, bevels, and smooth/weighted normals.",
+    });
+    penalty += 14;
+  }
+
+  // 2. Missing outward normal recalculation when building/modifying meshes or exporting
+  const modifiesOrExportsMesh =
+    /\b(bmesh\.new|boolean|BOOLEAN|mirror|MIRROR|export_scene|wm\.gltf_export|wm\.fbx_export|primitive_)\b/i.test(content);
+  const recalculatesNormals = /\b(recalc_face_normals|normals_make_consistent)\b/.test(content);
+  if (modifiesOrExportsMesh && !recalculatesNormals) {
+    findings.push({
+      id: "blender_unrecalculated_normals",
+      severity: "P2",
+      category: "code",
+      file: relFile,
+      line: 1,
+      snippet: "Blender mesh build/export without recalc_face_normals or normals_make_consistent",
+      message: "Blender script builds or exports geometry without recalculating outward face normals.",
+      fix: "Run `bmesh.ops.recalc_face_normals(bm, faces=bm.faces)` or `bpy.ops.mesh.normals_make_consistent(inside=False)` before export.",
+    });
+    penalty += 10;
+  }
+
+  // 3. Flat plastic Principled BSDF (no Roughness/Metallic/Normal/Bump variation)
+  if (/Principled\s*BSDF|ShaderNodeBsdfPrincipled/.test(content)) {
+    const hasSurfaceDetail = /\b(Roughness|Metallic|ShaderNodeTexNoise|ShaderNodeBump|ShaderNodeNormalMap|ShaderNodeTexImage)\b/.test(
+      content
+    );
+    if (!hasSurfaceDetail) {
+      findings.push({
+        id: "blender_flat_plastic_material",
+        severity: "P2",
+        category: "visual",
+        file: relFile,
+        line: 1,
+        snippet: "Principled BSDF created without roughness, metallic, or bump/normal micro-detail",
+        message: "Flat default Principled BSDF material detected in Blender script.",
+        fix: "Configure Roughness/Metallic values and connect procedural noise/bump or PBR image textures.",
+      });
+      penalty += 8;
+    }
+  }
+
+  // 4. Scene prop placement with rotations but zero facing-angle math or bounding-box collision checks
+  const placesFurnitureProps =
+    /\b(chair|sofa|couch|lounger|dining|kitchen|railing|balustrade|fence|stair)\b/i.test(content) &&
+    /\brotation_euler\b/.test(content);
+  const hasSpatialVerification = /\b(atan2|bound_box|to_track_quat|check_collision|check_overlap)\b/.test(content);
+  if (placesFurnitureProps && !hasSpatialVerification) {
+    findings.push({
+      id: "blender_unchecked_prop_layout",
+      severity: "P2",
+      category: "code",
+      file: relFile,
+      line: 1,
+      snippet: "Places furniture/railings with raw rotation_euler without atan2 facing math or bound_box collision checks",
+      message: "Blender scene places rotated furniture/railings without facing-direction math or bounding-box collision checks (high risk of backwards chairs and slicing fences).",
+      fix: "Compute inward-facing angles via `math.atan2` / `to_track_quat` and run a world-space `bound_box` overlap check across furniture, railings, and pool/wall boundaries.",
+    });
+    penalty += 10;
+  }
+
+  return penalty;
+}
+
+function checkWritingAndCodeBloat(
+  content: string,
+  lines: string[],
+  relFile: string,
+  ext: string,
+  findings: SlopFinding[]
+): number {
+  let penalty = 0;
+
+  if (COPY_EXTS.has(ext)) {
+    const emDashes = content.match(/(—|&mdash;)/g);
+    if (emDashes && emDashes.length >= 4) {
+      findings.push({
+        id: "ai_em_dash_overuse",
+        severity: "P2",
+        category: "copy",
+        file: relFile,
+        line: 1,
+        snippet: `${emDashes.length} em-dashes (—) found in file`,
+        message: "Heavy AI em-dash (`—`) crutch detected in copy/documentation.",
+        fix: "Replace em-dashes with periods, commas, or parentheses for natural human pacing.",
+      });
+      penalty += 10;
+    }
+  }
+
+  if (CODE_EXTS.has(ext) && lines.length > 900) {
+    findings.push({
+      id: "code_god_file_bloat",
+      severity: "P2",
+      category: "code",
+      file: relFile,
+      line: 1,
+      snippet: `${lines.length} lines in a single file`,
+      message: "Monolithic god-file bloat (>900 lines) mixes concerns and harms maintainability.",
+      fix: "Split UI/routing, business logic, and data access into small, focused modules.",
+    });
+    penalty += 10;
+  }
+
+  return penalty;
+}
+
 export function auditWorkspaceSlop(targetPath?: string): SlopAuditReport {
   const start = performance.now();
   const report: SlopAuditReport = {
@@ -421,6 +701,14 @@ export function auditWorkspaceSlop(targetPath?: string): SlopAuditReport {
     if (UI_EXTS.has(file.ext) && report.findings.length < MAX_FINDINGS) {
       totalPenalty += checkStructuralHeroSlop(content, file.rel, report.findings);
       totalPenalty += checkSkippedHeadings(content, file.rel, report.findings);
+    }
+
+    if (file.ext === ".py" && report.findings.length < MAX_FINDINGS) {
+      totalPenalty += checkBlenderPythonSlop(content, file.rel, report.findings);
+    }
+
+    if (report.findings.length < MAX_FINDINGS) {
+      totalPenalty += checkWritingAndCodeBloat(content, lines, file.rel, file.ext, report.findings);
     }
   }
 

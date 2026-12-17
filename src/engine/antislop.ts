@@ -6,20 +6,34 @@ export interface PlaceboMatch extends BuzzwordTranslation {
 }
 
 export const ANTI_SLOP_VISUAL_RULES: string[] = [
-  "THE LOGO SWAP TEST (ROOT DEFINITION OF WEBSITE AI SLOP): AI slop is generic template assembly—if you could swap the logo and 3 nouns and the exact same layout would work for a SaaS app, a dentist, or a ramen shop, it is AI slop. Design from the specific subject matter, not a statistical average template.",
+  "THE LOGO SWAP TEST (ROOT DEFINITION OF WEBSITE AI SLOP): AI slop is generic template assembly—if you could swap the logo and 3 nouns and the exact same layout would work for a SaaS app, a dentist, or a ramen shop, it is AI slop. Design from the specific subject matter and real content, not a statistical average template.",
   "COMMIT TO A POSITIVE NON-TEMPLATE HERO BLUEPRINT FIRST (BEFORE WRITING HTML/CSS): Explicitly choose ONE human editorial hero structure instead of the AI 50/50 split (`Left: kicker + H1 + paragraph + 2 buttons + 3-stat strip | Right: photo`): (A) Full-Bleed 100vh Photographic Cover with bold typography anchored in one corner and 1 quiet link; (B) Print Magazine Masthead spanning 100% width across the top with an asymmetric photo grid underneath; or (C) Product-First Interactive Canvas putting the actual working menu/app/tool right at the top.",
+  "KILL THE COOKIE-CUTTER 3-CARD GRID & REPETITIVE SECTION RHYTHM: Never default to the factory AI skeleton (`Centered hero -> 3 equal icon cards -> 3-tier pricing with middle badge -> FAQ accordion`). Match every section's layout to its real content (interactive table/menu for schedules or catalogs, asymmetric editorial split, single full-width quote, or live tool) and never repeat the same card-grid layout twice on one page.",
   "ZERO AI MICRO-CLICHÉS: Never put a decorative kicker/eyebrow element above `<h1>` (in ANY language), never add a navbar pulsing status-dot pill (`● LIVE / OPEN`), never stack a horizontal 3-or-4-column mini-stat strip under hero buttons, never nest cards inside cards, and never default to 2 side-by-side CTA buttons when 1 clear action is stronger.",
-  "INTENTIONAL TYPOGRAPHY, COLOR & HIERARCHY: Pair expressive display + body typography (never default Inter/Roboto everywhere), avoid pure `#000000`/`#ffffff` extremes in favor of tinted neutrals (OKLCH) with a <=10% accent budget, keep sequential headings (`h1 → h2 → h3`), and prefer real photography or working UI over fake nested CSS mockups.",
+  "INTENTIONAL TYPOGRAPHY, COLOR & PERSONALITY: Pair expressive display + body typography (never default Inter/Roboto/Arial everywhere), avoid pure `#000000`/`#ffffff` extremes in favor of tinted neutrals (OKLCH) with a <=10% accent budget, keep sequential headings (`h1 → h2 → h3`), and anchor every section in real, specific domain details (real names, prices, constraints, photography, or live UI) instead of generic placeholders.",
 ];
 
 export const ANTI_SLOP_CODE_RULES: string[] = [
-  "NO TUTORIAL COMMENTS OR LOG EMOJIS: Never write obvious line-by-line comments (`// increment counter`) or inject random emojis into console logs/comments (`🚀 Server started! 🎉`).",
-  "NO PREMATURE OVER-ENGINEERING OR DUPLICATED HELPERS: Do not invent unnecessary factory classes, redundant wrappers, or reinvent the same helper 3 different ways across files—reuse existing repo utilities and standard library primitives.",
-  "NO HOLLOW TESTS, `any` ESCAPES, OR SILENT CATCHES: Never write meaningless assertions (`expect(true).toBe(true)`), `as any` compiler silencers, or empty `catch {}` blocks—test real observable behavior.",
+  "NO COPY-PASTE BLOAT OR DUPLICATED UTILITIES (ANTI-GITCLEAR CLONES): Before writing a helper, validator, or data fetcher, check if one already exists in the repo and reuse it. Never copy-paste the same 5+ line block across files with minor tweaks—extract one clean shared function.",
+  "NO SINGLE-USE WRAPPERS, BLOATED DIFFS, OR ACCIDENTAL GOD FILES: Keep changes surgical and proportional to the task. Do not invent unnecessary factory classes, pass-through wrappers called once, or dump UI, business logic, and DB queries into a single 900+ line monolithic file.",
+  "NO TUTORIAL COMMENTS OR LOG EMOJIS: Let clear names and small functions document the code. Never write obvious line-by-line narrating comments (`// increment counter`, `// save user to database`)—only comment *why* a non-obvious constraint exists. Never inject decorative emojis into runtime logs (`🚀 Server started! 🎉`).",
+  "NO ERROR OBFUSCATION, `any` ESCAPES, OR HOLLOW TESTS: Never hide bugs with empty `catch {}` blocks, broad `catch { return null; }` fallbacks, `as any` / `@ts-ignore` silencers, unfinished `TODO: implement` stubs, redundant `if (x) return true; else return false;` boilerplate, or tautological tests (`expect(true).toBe(true)`). Handle real failure modes and test observable behavior.",
 ];
 
 export const ANTI_SLOP_COPY_RULES: string[] = [
-  'NO AI MARKETING BUZZWORDS: Ban cliché filler words and openings in UI copy/docs — never use "delve", "elevate", "seamless", "tapestry", "unlock your potential", "empower your workflow", "game-changer", "robust", "in today\'s fast-paced digital landscape", or "testament to". Write crisp, concrete, human copy.',
+  "WRITE LIKE A REAL HUMAN (ZERO EM-DASH CRUTCHES OR ROBOTIC RHYTHM): Use plain, direct, natural prose with varied sentence lengths (mix short punchy lines with concrete specifics). Do NOT sprinkle em-dashes (`—`) across sentences—use periods, commas, or parentheses instead.",
+  'NO AI MARKETING BUZZWORDS: Ban cliché AI vocabulary in all UI copy, READMEs, and docs — never use "delve", "elevate", "seamless", "tapestry", "testament", "pivotal", "underscore", "foster", "meticulous", "showcase", "beacon", "realm", "embark", "unlock your potential", "empower your workflow", "game-changer", "robust", "ever-evolving", "navigating the complexities", "synergy", or "in today\'s fast-paced digital landscape". State plainly what the product actually does.',
+  'NO FORMULAIC AI SENTENCE STRUCTURES OR REPETITIVE TRICOLONS: Ban negative-parallelism clichés ("It\'s not just X, it\'s Y", "Not merely X, but Y", "More than just X"), throat-clearing openers ("Whether you\'re a... or a...", "Look no further"), tacked-on `-ing` significance clauses (", showcasing...", ", fostering...", ", underscoring..."), and forcing every paragraph or list into a repetitive Rule-of-Three.',
+];
+
+export const ANTI_SLOP_BLENDER_RULES: string[] = [
+  "NO MELTED PRIMITIVE / BMESH BLOB SLOP: Never hand-code 'photorealistic' or complex organic subjects (cars, characters, creatures, detailed props) out of stacked `primitive_cube_add` / `primitive_uv_sphere_add` or raw `bmesh` blobs. Check `get_addon_status` and use `generate_3d` / `search_assets` first when available, or be honest upfront about procedural Python limits.",
+  "EXPLICIT FACING-DIRECTION MATH (ZERO BACKWARDS CHAIRS OR COUNTERS): Define ONE explicit local forward axis (`+Y` = front/seat) for every prop helper and compute `rot_z = math.atan2(target_x - x, target_y - y)` (or dot-product check) so every chair faces INWARD toward its table/fire-pit, every kitchen counter/cabinet faces the walkway, and every staircase runs in the exact right direction. Never guess `rot_z` blindly.",
+  "ZERO INTERPENETRATION, SLICING RAILINGS, OR DETACHED PARTS (MANDATORY BOUNDING-BOX AUDIT): Run a world-space `bound_box` overlap/clearance check across all furniture, railings, walls, and water volumes. Zero glass fences slicing through loungers, zero furniture clipping into pool water/walls, zero backrests poking through seats (hinge angled parts at the pivot edge, never rotate around the center), zero corner gaps in balustrades, and zero detached or missing legs.",
+  "1-TO-1 REFERENCE FIDELITY (ZERO HALLUCINATED OR SWAPPED ZONES): When building from a photo/reference, lock a verified spatial map BEFORE modeling: exact zone placement (kitchen vs. shower vs. outdoor couch), exact stair topology (straight vs. L-turn vs. 180° U-turn half-landing), exact material boundaries (solid concrete parapet vs. glass fence), and exact prop inventory (never invent unrequested TVs or drop key furniture).",
+  "NO FLOATING PARTS, JAGGED EDGES, OR INSIDE-OUT NORMALS: Rest every model cleanly on `Z = 0` (or exact deck height) with applied transforms (`Ctrl+A`), bevels/weighted normals instead of jagged primitives, and `recalc_face_normals` / `normals_make_consistent(inside=False)` before export.",
+  "NO FLAT PLASTIC SHADING OR VOID LIGHTING: Never leave Principled BSDF at flat default plastic—add roughness/bump/normal micro-detail variation and light the scene with proper 3-point or HDRI/Nishita lighting.",
+  "MANDATORY MULTI-ANGLE + CLOSE-UP ZONE VISUAL QA: Wide exterior renders hide backwards chairs, slicing railings, and broken joints. Always inspect BOTH multi-angle `look(mode='angles', shading='rendered')` AND close-up `look` shots of every functional zone (seating/dining, pool edge/loungers, staircase, kitchen/counters, balcony corners) and fix every defect before reporting done.",
 ];
 
 export const ANTI_SLOP_GAME_RULES: string[] = [
@@ -47,6 +61,10 @@ export const ANTI_SLOP_BACKEND_RULES: string[] = [
 
 export const ANTI_SLOP_MOBILE_RULES: string[] = [
   "NO 'SHRUNK DESKTOP LANDING PAGE' ILLUSION: Never ship flashy desktop components that clip on 375px screens, get covered by the software keyboard, ignore `SafeAreaView` notches, break offline/slow-network states, or store auth tokens in unencrypted `AsyncStorage`.",
+];
+
+export const ANTI_SLOP_FUNCTIONALITY_RULES: string[] = [
+  "NO FAKE FRONTEND-ONLY 'DEMO' LOGIC (FUNCTIONAL AI SLOP): Unless the user explicitly asked for a static UI mockup, NEVER fake a working website by hardcoding data arrays and returning a fake `Math.random()` order/booking/confirmation ID or a fake `setTimeout('Success!')` toast that discards the user's submission. Wire real backend API endpoints (`GET`/`POST`/`PATCH`/`DELETE`), server-side validation, and real persistent storage (e.g., SQLite or Postgres) so data actually saves and survives server/page reloads.",
 ];
 
 interface PlaceboRule {
@@ -125,10 +143,14 @@ export function detectPlaceboPhrases(prompt: string): PlaceboMatch[] {
   return matches;
 }
 
-export function getAntiSlopChecklist(archetype: Archetype, explicitAntiSlop: boolean): string[] {
+export function getAntiSlopChecklist(archetype: Archetype, explicitAntiSlop: boolean, platform?: string): string[] {
   const rules: string[] = [];
 
   if (archetype === "game") {
+    if (platform === "blender") {
+      rules.push(...ANTI_SLOP_BLENDER_RULES, ...ANTI_SLOP_CODE_RULES);
+      return rules;
+    }
     rules.push(...ANTI_SLOP_GAME_RULES, ...ANTI_SLOP_CODE_RULES);
     return rules;
   }
@@ -144,14 +166,14 @@ export function getAntiSlopChecklist(archetype: Archetype, explicitAntiSlop: boo
   }
 
   if (archetype === "mobile") {
-    rules.push(...ANTI_SLOP_MOBILE_RULES, ...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_CODE_RULES);
+    rules.push(...ANTI_SLOP_MOBILE_RULES, ...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_COPY_RULES, ...ANTI_SLOP_CODE_RULES);
     return rules;
   }
 
   if (["api", "database", "security", "saas", "devops", "ai_agent", "automation"].includes(archetype)) {
     rules.push(...ANTI_SLOP_BACKEND_RULES);
     if (archetype === "saas") {
-      rules.push(...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_COPY_RULES);
+      rules.push(...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_FUNCTIONALITY_RULES, ...ANTI_SLOP_COPY_RULES);
     }
     rules.push(...ANTI_SLOP_CODE_RULES);
     return rules;
@@ -159,7 +181,7 @@ export function getAntiSlopChecklist(archetype: Archetype, explicitAntiSlop: boo
 
   const isWebOrAppUi = ["ui", "greenfield"].includes(archetype);
   if (isWebOrAppUi || (explicitAntiSlop && archetype === "feature")) {
-    rules.push(...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_COPY_RULES);
+    rules.push(...ANTI_SLOP_VISUAL_RULES, ...ANTI_SLOP_FUNCTIONALITY_RULES, ...ANTI_SLOP_COPY_RULES);
   }
 
   rules.push(...ANTI_SLOP_CODE_RULES);

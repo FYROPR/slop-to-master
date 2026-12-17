@@ -17,7 +17,12 @@ import { detectClarifyingQuestions } from "./questions.js";
 
 const ALREADY_CLEAR_THRESHOLD = 80;
 
-function formatVerifyCommands(workspace: WorkspaceContext, archetype: Archetype, diagnostics: PromptDiagnostics): string[] {
+function formatVerifyCommands(
+  workspace: WorkspaceContext,
+  archetype: Archetype,
+  diagnostics: PromptDiagnostics,
+  enforceFunctionalBackend: boolean
+): string[] {
   if (archetype === "game" && (diagnostics.platform === "roblox" || diagnostics.platform === "roblox_blender")) {
     return [
       "Run Roblox Studio Playtest (`start_stop_play`) AND actively test every control axis (`W`=forward/wheelie, `S`=reverse/stoppie, `A`=turn LEFT, `D`=turn RIGHT) — '0 console errors' alone does NOT pass!",
@@ -69,6 +74,12 @@ function formatVerifyCommands(workspace: WorkspaceContext, archetype: Archetype,
       cmds.push("Run the repository's build, lint, and test commands (or verify runtime behavior directly) and report exact output.");
     }
   }
+
+  if (enforceFunctionalBackend) {
+    cmds.push(
+      "Start the backend server and verify a real end-to-end write → read round-trip (submit a form/order/booking via the UI or HTTP API, confirm HTTP 200/201, and verify the saved record persists across a reload)."
+    );
+  }
   return cmds;
 }
 
@@ -106,10 +117,17 @@ function buildMasterPromptContract(
   diagnostics: PromptDiagnostics,
   answers?: Record<string, string>
 ): string {
-  const verifyCommands = formatVerifyCommands(workspace, playbook.id, diagnostics);
-  const platformSpecs = getPlatformArchitectureSpecs(diagnostics.platform);
+  const userChoseStatic = Boolean(
+    answers?.site_functionality && /static\s+frontend\s+mockup/i.test(answers.site_functionality)
+  );
+  const enforceFunctionalBackend = diagnostics.needsFunctionalBackend && !userChoseStatic;
+  const verifyCommands = formatVerifyCommands(workspace, playbook.id, diagnostics, enforceFunctionalBackend);
+  const rawPlatformSpecs = getPlatformArchitectureSpecs(
+    diagnostics.platform === "general" && enforceFunctionalBackend ? "web" : diagnostics.platform
+  );
+  const platformSpecs = userChoseStatic && diagnostics.platform === "web" ? [] : rawPlatformSpecs;
   const selfAudit = getSelfAuditRubric(playbook.id, diagnostics.platform);
-  const antiSlopRules = getAntiSlopChecklist(playbook.id, diagnostics.explicitAntiSlop);
+  const antiSlopRules = getAntiSlopChecklist(playbook.id, diagnostics.explicitAntiSlop, diagnostics.platform);
 
   const sections: string[] = [
     `# MASTER PROMPT CONTRACT`,
@@ -177,6 +195,17 @@ function buildMasterPromptContract(
       ``,
       `## PLATFORM ARCHITECTURE & PIPELINE (${diagnostics.platform.toUpperCase()})`,
       ...platformSpecs.map((spec) => `- ${spec}`)
+    );
+  }
+
+  // Automatic security guardrails whenever prompt touches auth, payments, SQL, uploads, or admin routes
+  if (diagnostics.isSecurityCritical) {
+    sections.push(
+      ``,
+      `## SECURITY & TRUST BOUNDARY GUARDRAILS`,
+      `- Enforce server-side authentication and object-ownership checks on every protected route/mutation (never trust client-sent user IDs, roles, or prices).`,
+      `- Use parameterized queries / typed ORM builders only (zero string-interpolated SQL) and validate/sanitize all request inputs and file paths.`,
+      `- Store secrets exclusively in environment variables (never hardcoded or exposed in client bundles) and hash passwords with \`scrypt\` / \`argon2\` / \`bcrypt\`.`
     );
   }
 

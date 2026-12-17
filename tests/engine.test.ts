@@ -229,4 +229,109 @@ describe("translation engine", () => {
     expect(res.masterPrompt).toContain("npm test");
     expect(res.masterPrompt).toContain("npm run build");
   });
+
+  it("detects interactive websites needing a real backend and asks full-stack vs static mockup", () => {
+    const emptyDir = makeTempDir("stm-bakery-");
+    const res = translatePrompt({
+      prompt: "make me a sourdough bakery website where customers can browse loaves and reserve for pickup",
+      workspacePath: emptyDir,
+    });
+
+    expect(res.status).toBe("needs_clarification");
+    expect(res.diagnostics.needsFunctionalBackend).toBe(true);
+    expect(res.questions.some((q) => q.id === "site_functionality")).toBe(true);
+    expect(res.masterPrompt).toContain("Real Backend + Persistent Database");
+    expect(res.masterPrompt).toContain("NO FAKE FRONTEND-ONLY 'DEMO' LOGIC");
+    expect(res.masterPrompt).toContain("write → read round-trip");
+
+    // When user explicitly picks static mockup, backend specs/verify are not forced
+    const staticRes = translatePrompt({
+      prompt: "make me a sourdough bakery website where customers can browse loaves and reserve for pickup",
+      workspacePath: emptyDir,
+      answers: {
+        site_functionality: "Static frontend mockup only — hardcoded demo data & simulated UI states (no real backend)",
+      },
+    });
+    expect(staticRes.status).toBe("ready");
+    expect(staticRes.masterPrompt).not.toContain("Start the backend server and verify");
+    expect(staticRes.masterPrompt).not.toContain("Real Backend + Persistent Database");
+
+    // When prompt explicitly says static HTML mockup, needsFunctionalBackend is false
+    const explicitStatic = translatePrompt({
+      prompt: "make me a static HTML mockup only for a bakery website, no backend",
+      workspacePath: emptyDir,
+    });
+    expect(explicitStatic.diagnostics.needsFunctionalBackend).toBe(false);
+    expect(explicitStatic.questions.some((q) => q.id === "site_functionality")).toBe(false);
+  });
+
+  it("uses dedicated Blender Anti-Slop rules (without Roblox/HUD game rules) for pure Blender 3D prompts", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_KEY = "STM-PRO-TEST-KEY-999";
+    try {
+      const res = translatePrompt({
+        prompt: "make a realistic vintage camera 3d model in blender",
+      });
+      expect(res.archetype).toBe("game");
+      expect(res.platform).toBe("blender");
+      expect(res.status).toBe("needs_clarification");
+      expect(res.questions.some((q) => q.id === "blender_workflow")).toBe(true);
+      expect(res.masterPrompt).toContain("NO MELTED PRIMITIVE / BMESH BLOB SLOP");
+      expect(res.masterPrompt).toContain("EXPLICIT FACING-DIRECTION MATH");
+      expect(res.masterPrompt).toContain("ZERO INTERPENETRATION, SLICING RAILINGS, OR DETACHED PARTS");
+      expect(res.masterPrompt).toContain("1-TO-1 REFERENCE FIDELITY");
+      expect(res.masterPrompt).toContain("MANDATORY MULTI-ANGLE + CLOSE-UP ZONE VISUAL QA");
+      expect(res.masterPrompt).not.toContain("NO AI GAME-UI CLICHÉS");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+    }
+  });
+
+  it("injects human writing, anti-cookie-cutter layout, and anti-bloat code rules for websites", () => {
+    const emptyDir = makeTempDir("stm-human-web-");
+    const res = translatePrompt({
+      prompt: "build a landing page for my local ceramics studio",
+      workspacePath: emptyDir,
+    });
+
+    expect(res.masterPrompt).toContain("KILL THE COOKIE-CUTTER 3-CARD GRID");
+    expect(res.masterPrompt).toContain("WRITE LIKE A REAL HUMAN");
+    expect(res.masterPrompt).toContain("NO FORMULAIC AI SENTENCE STRUCTURES");
+    expect(res.masterPrompt).toContain("NO COPY-PASTE BLOAT OR DUPLICATED UTILITIES");
+  });
+
+  it("supports chrome_ext, desktop, cli_tool, free-vs-paid contradiction, and security guardrails", () => {
+    const prevKey = process.env.SLOP_TO_MASTER_LICENSE_KEY;
+    process.env.SLOP_TO_MASTER_LICENSE_KEY = "STM-PRO-TEST-KEY-999";
+    try {
+      const extRes = translatePrompt({ prompt: "build a chrome extension with manifest v3 popup" });
+      expect(extRes.archetype).toBe("chrome_ext");
+      expect(extRes.masterPrompt).toContain("Manifest V3");
+
+      const deskRes = translatePrompt({ prompt: "build an electron desktop app with local notes" });
+      expect(deskRes.archetype).toBe("desktop");
+      expect(deskRes.masterPrompt).toContain("contextIsolation: true");
+
+      const cliRes = translatePrompt({ prompt: "build a cli tool to format json files" });
+      expect(cliRes.archetype).toBe("cli_tool");
+      expect(cliRes.masterPrompt).toContain("--json");
+
+      const clashRes = translatePrompt({
+        prompt: "make it 100% free with no API key using ElevenLabs and OpenAI",
+      });
+      expect(clashRes.diagnostics.contradictions.some((c) => c.id === "free_vs_paid_api")).toBe(true);
+
+      const secRes = translatePrompt({
+        prompt: "add user login, password reset, and SQL checkout orders, make it responsive",
+        skipQuestions: true,
+      });
+      expect(secRes.diagnostics.isSecurityCritical).toBe(true);
+      expect(secRes.masterPrompt).toContain("SECURITY & TRUST BOUNDARY GUARDRAILS");
+      expect(secRes.masterPrompt).toContain("375px mobile");
+    } finally {
+      if (prevKey === undefined) delete process.env.SLOP_TO_MASTER_LICENSE_KEY;
+      else process.env.SLOP_TO_MASTER_LICENSE_KEY = prevKey;
+    }
+  });
 });

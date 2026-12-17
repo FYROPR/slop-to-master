@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { generateDesignSpec } from "./engine/design-spec.js";
 import { isProArchetype, listPlaybooks } from "./engine/playbooks.js";
 import { translatePrompt } from "./engine/translator.js";
 import { getLicenseStatus } from "./license/manager.js";
@@ -215,6 +216,27 @@ export function createMcpServer(): McpServer {
       });
       return {
         content: [{ type: "text", text: JSON.stringify(playbooks, null, 2) }],
+      };
+    }
+  );
+
+  server.tool(
+    "generate_design_spec",
+    "Generates a tailored, non-slop DESIGN.md specification (hero blueprint, tinted OKLCH palette, expressive typography pairing, and banned AI-slop tokens) for a website or app subject.",
+    {
+      subject: z.string().min(1).max(300).describe("The website, brand, or app subject (e.g. 'sourdough bakery', 'developer CLI', 'ceramic studio')."),
+      mood: z
+        .enum(["auto", "dark", "light", "editorial", "industrial"])
+        .optional()
+        .describe("Optional visual direction (defaults to 'auto' based on subject)."),
+    },
+    async ({ subject, mood }) => {
+      const spec = generateDesignSpec({
+        subject: stripControlChars(subject),
+        mood,
+      });
+      return {
+        content: [{ type: "text", text: spec }],
       };
     }
   );

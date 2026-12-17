@@ -97,6 +97,23 @@ export function detectClarifyingQuestions(
     }
   }
 
+  // Priority 3A: Blender 3D modeling workflow (greybox-first vs direct build)
+  if (diagnostics.platform === "blender" || diagnostics.platform === "roblox_blender") {
+    const specifiesWorkflow = /\b(greybox|graybox|blockout|block[- ]out|direct\s+build|without\s+greybox|no\s+greybox)\b/i.test(lower);
+    if (!specifiesWorkflow) {
+      pushIfUnanswered({
+        id: "blender_workflow",
+        question: "How should we build this 3D model in Blender?",
+        options: [
+          "Greybox first — block out proportions & walkable layout first, then upgrade to detailed PBR geometry (Recommended)",
+          "Direct build — model the final detailed geometry directly in one pass (faster for simple props)",
+        ],
+        reason:
+          "Greyboxing first locks scale, alignment, and room/part proportions before detailing; direct build is faster for standalone props.",
+      });
+    }
+  }
+
   // Priority 3B: Video generation forks (format & engine)
   if (archetype === "video") {
     const specifiesFormat = /\b(16:9|9:16|1:1|1920x1080|1080x1920|4k|vertical|landscape|square|shorts?|reels?|tiktok)\b/i.test(lower);
@@ -194,6 +211,33 @@ export function detectClarifyingQuestions(
     }
   }
 
+  // Priority 3E: Functional website (real backend + DB) vs static frontend mockup
+  if (
+    diagnostics.needsFunctionalBackend &&
+    (archetype === "greenfield" || archetype === "ui" || archetype === "feature" || archetype === "saas")
+  ) {
+    const hasBackendInRepo = workspace.frameworks.some((fw) =>
+      ["Express", "Fastify", "Hono", "Next.js", "Prisma", "Drizzle ORM", "Supabase", "Firebase", "FastAPI", "Django"].includes(fw)
+    );
+    const specifiesBackendOrStorage =
+      /\b(sqlite|better-sqlite3|postgres|postgresql|mysql|mongo|supabase|firebase|prisma|drizzle|express|fastify|hono|fastapi|django|flask|node\.?js\s+backend|rest\s+api|api\s+routes?|localstorage|json\s+file)\b/i.test(
+        lower
+      );
+    if (!hasBackendInRepo && !specifiesBackendOrStorage) {
+      pushIfUnanswered({
+        id: "site_functionality",
+        question: "Should this website have a real working backend & database, or is a static frontend mockup enough?",
+        options: [
+          "Full-stack functional website — real backend API + persistent SQLite database so forms, orders & bookings actually save (Recommended)",
+          "Full-stack with cloud database / BaaS (Postgres, Supabase, or Firebase)",
+          "Static frontend mockup only — hardcoded demo data & simulated UI states (no real backend)",
+        ],
+        reason:
+          "Prevents silently building a fake static demo with Math.random() confirmations when you actually want a working website.",
+      });
+    }
+  }
+
   // 4. Greenfield stack / platform fork (non-game)
   if (archetype === "greenfield") {
     const mentionsStack =
@@ -204,12 +248,19 @@ export function detectClarifyingQuestions(
       pushIfUnanswered({
         id: "platform_stack",
         question: "What kind of app and tech stack should this be built with?",
-        options: [
-          "Web app — React + TypeScript + Vite + Tailwind (Recommended)",
-          "Full-stack Web app — Next.js + TypeScript",
-          "Backend / API — Node.js + TypeScript (or Python FastAPI)",
-          "CLI / Local Tool — Node.js + TypeScript",
-        ],
+        options: diagnostics.needsFunctionalBackend
+          ? [
+              "Full-stack Web app — Node.js (Express/Hono) + SQLite + modern frontend (zero external setup, Recommended)",
+              "Full-stack Web app — Next.js + TypeScript + SQLite/Prisma",
+              "Frontend-only Web app — React + TypeScript + Vite + Tailwind",
+              "Backend / API — Node.js + TypeScript (or Python FastAPI)",
+            ]
+          : [
+              "Web app — React + TypeScript + Vite + Tailwind (Recommended)",
+              "Full-stack Web app — Next.js + TypeScript",
+              "Backend / API — Node.js + TypeScript (or Python FastAPI)",
+              "CLI / Local Tool — Node.js + TypeScript",
+            ],
         reason: "Empty workspace has no existing stack; picking this prevents scaffolding the wrong runtime.",
       });
     }
@@ -235,8 +286,10 @@ export function detectClarifyingQuestions(
     }
   }
 
-  // 6. Data persistence fork
+  // 6. Data persistence fork (skip if site_functionality already covers backend/DB choice)
+  const askedSiteFunctionality = questions.some((q) => q.id === "site_functionality") || answered.has("site_functionality");
   if (
+    !askedSiteFunctionality &&
     (archetype === "greenfield" || archetype === "feature" || archetype === "api") &&
     /\b(save|store|persist|dashboard|todo|tracker|notes?|crm|blog|shop|cart|inventory|users?|posts?|database|history)\b/i.test(
       lower

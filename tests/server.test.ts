@@ -21,6 +21,7 @@ describe("MCP server integration", () => {
           "scan_project",
           "audit_slop",
           "list_playbooks",
+          "generate_design_spec",
         ])
       );
 
@@ -52,6 +53,14 @@ describe("MCP server integration", () => {
       });
       const refinedText = (refineRes.content as Array<{ type: string; text: string }>)[0]?.text ?? "";
       expect(refinedText).toContain("Email + password with real backend");
+
+      const designRes = await client.callTool({
+        name: "generate_design_spec",
+        arguments: { subject: "sourdough bakery" },
+      });
+      const designText = (designRes.content as Array<{ type: string; text: string }>)[0]?.text ?? "";
+      expect(designText).toContain("# DESIGN.md — sourdough bakery");
+      expect(designText).toContain("oklch(");
     } finally {
       await client.close();
       await server.close();

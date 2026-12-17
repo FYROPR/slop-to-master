@@ -47,6 +47,21 @@ const ARCHETYPE_PATTERNS: Array<{ archetype: Archetype; weight: number; regex: R
     regex: /\b(scrape|scraper|scraping|playwright\s+bot|browser\s+automation|etl\b|data\s+pipeline|automate\s+workflow|batch\s+pipeline)\b/i,
   },
   {
+    archetype: "chrome_ext",
+    weight: 4.5,
+    regex: /\b(chrome\s+extension|browser\s+extension|manifest\s*v3|firefox\s+add-?on|content\s+script|extension\s+popup)\b/i,
+  },
+  {
+    archetype: "desktop",
+    weight: 4.5,
+    regex: /\b(electron\s+app|tauri\s+app|desktop\s+app|menubar\s+app|system\s+tray\s+app)\b/i,
+  },
+  {
+    archetype: "cli_tool",
+    weight: 4.0,
+    regex: /\b(cli\s+tool|command[- ]?line\s+(tool|app|utility)|terminal\s+tool|npm\s+cli)\b/i,
+  },
+  {
     archetype: "game",
     weight: 4,
     regex: /\b(game|roblox|roblox studio|unity|godot|unreal|blender|3d\s+models?|hill\s+climb|racing|physics|wheelie|stoppie|biome|terrain|tires?|vfx|particles?|player|npc|enemy|fps|platformer|rpg|shooter)\b/i,
@@ -99,6 +114,9 @@ export function classifyArchetype(
     devops: 0,
     database: 0,
     automation: 0,
+    chrome_ext: 0,
+    desktop: 0,
+    cli_tool: 0,
     greenfield: 0,
     feature: 0,
     ui: 0,
@@ -116,7 +134,7 @@ export function classifyArchetype(
 
   // Strong platform signal for specialized Pro domains
   if (diagnostics && scores.bugfix === 0 && scores.refactor === 0) {
-    if (["roblox", "roblox_blender", "unity", "godot", "web_3d"].includes(diagnostics.platform)) {
+    if (["roblox", "roblox_blender", "blender", "unity", "godot", "web_3d"].includes(diagnostics.platform)) {
       scores.game += 6;
     } else if (["remotion", "ffmpeg", "manim"].includes(diagnostics.platform)) {
       scores.video += 6;
@@ -136,6 +154,12 @@ export function classifyArchetype(
       scores.database += 5;
     } else if (diagnostics.platform === "automation_etl") {
       scores.automation += 5;
+    } else if (diagnostics.platform === "chrome_ext") {
+      scores.chrome_ext += 6;
+    } else if (diagnostics.platform === "desktop_app") {
+      scores.desktop += 6;
+    } else if (diagnostics.platform === "cli") {
+      scores.cli_tool += 5;
     }
   }
 
@@ -149,7 +173,10 @@ export function classifyArchetype(
     scores.security > 0 ||
     scores.devops > 0 ||
     scores.database > 0 ||
-    scores.automation > 0;
+    scores.automation > 0 ||
+    scores.chrome_ext > 0 ||
+    scores.desktop > 0 ||
+    scores.cli_tool > 0;
 
   // Strong workspace-aware bias: an empty folder almost always means greenfield (unless specialized)
   if (workspace.isGreenfield && scores.bugfix === 0 && scores.refactor === 0 && !hasSpecializedScore) {
@@ -195,7 +222,7 @@ export function analyzeClarity(prompt: string, diagnostics?: PromptDiagnostics):
 
   // 4. Concrete technical/data/UX details (20 pts) — do NOT auto-pass just because prompt is long!
   const hasUxOrDataDetails =
-    /\b(react|next\.?js|vue|svelte|tailwind|typescript|python|fastapi|postgres|sqlite|localstorage|supabase|oauth|jwt|json|csv|rest|graphql|schema|fields?:|columns?:|props?:|when clicked|returns?|status \d{3}|surfaceappearance|springconstraint|hingeconstraint|cylindricalconstraint|luau|pbr|fbx|glb)\b/i.test(
+    /\b(react|next\.?js|vue|svelte|tailwind|typescript|python|fastapi|express|hono|fastify|postgres|sqlite|better-sqlite3|node:sqlite|localstorage|supabase|oauth|jwt|scrypt|zod|json|csv|rest|graphql|manifest\.json|electron|tauri|ffmpeg|remotion|blender|bmesh|schema|fields?:|columns?:|props?:|when clicked|returns?|status \d{3}|surfaceappearance|springconstraint|hingeconstraint|cylindricalconstraint|luau|pbr|fbx|glb)\b/i.test(
       trimmed
     );
 

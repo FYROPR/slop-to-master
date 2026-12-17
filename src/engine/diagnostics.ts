@@ -49,6 +49,12 @@ export function detectPlatform(prompt: string, workspace: WorkspaceContext): Dom
   if (/\b(scrape|scraper|scraping|playwright\s+bot|browser\s+automation|etl\b|data\s+pipeline|cron\s+job|automate\s+workflow)\b/i.test(lower)) {
     return "automation_etl";
   }
+  if (/\b(chrome\s+extension|browser\s+extension|manifest\s*v3|firefox\s+add-?on|extension\s+popup)\b/i.test(lower)) {
+    return "chrome_ext";
+  }
+  if (/\b(electron\s+app|tauri\s+app|desktop\s+app|menubar\s+app|system\s+tray)\b/i.test(lower)) {
+    return "desktop_app";
+  }
   if (/\b(cli|command[- ]?line|terminal tool)\b/i.test(lower)) return "cli";
   if (/\b(api|backend|endpoint|rest|graphql|database|postgres|prisma)\b/i.test(lower)) return "backend";
   if (/\b(react|next\.?js|vue|svelte|tailwind|html|css|web app|website|landing page|login page|navbar|dashboard)\b/i.test(lower)) {
@@ -98,6 +104,20 @@ function detectContradictions(prompt: string, platform: DomainPlatform): PromptC
       quoteA: "keep everything / don't change",
       quoteB: "redesign / rewrite / overhaul",
       suggestedResolution: "Clarify which behaviors or contracts must stay identical and which layers may be rebuilt.",
+    });
+  }
+
+  // 4. "Free / no API key / local-only" vs paid cloud APIs
+  const wantsFreeLocal = /\b(free|no\s+api\s+key|without\s+paying|zero\s+cost|100%\s+local|offline)\b/i.test(lower);
+  const namesPaidApi = /\b(openai|gpt-4|claude\s+api|elevenlabs|kling|midjourney|runway|veo|stripe\s+live)\b/i.test(lower);
+  if (wantsFreeLocal && namesPaidApi) {
+    contradictions.push({
+      id: "free_vs_paid_api",
+      summary: "Prompt asks for free/local/no-API-key execution while naming a paid external API",
+      quoteA: "free / no API key / local",
+      quoteB: "paid external API (OpenAI / ElevenLabs / Kling / etc.)",
+      suggestedResolution:
+        "Choose either a 100% free local tool/database (SQLite, FFmpeg, local Ollama) OR wire the paid API cleanly via `.env` + `.env.example` with user-supplied credentials.",
     });
   }
 
@@ -190,6 +210,62 @@ function translateBuzzwords(prompt: string, platform: DomainPlatform): BuzzwordT
     });
   }
 
+  if (/\b(make\s+it\s+responsive|mobile\s+friendly|work\s+on\s+mobile)\b/i.test(lower)) {
+    translations.push({
+      phrase: "make it responsive / mobile friendly",
+      engineeringMeaning:
+        "Test at 375px mobile, 768px tablet, and 1280px+ desktop viewports with zero horizontal overflow, >=44px tap targets, stacked mobile grids, and readable >=16px body text.",
+    });
+  }
+
+  if (/\b(make\s+it\s+fast|speed\s+up|optimize\s+performance)\b/i.test(lower)) {
+    translations.push({
+      phrase: "make it fast / optimize",
+      engineeringMeaning:
+        "Measure first, eliminate N+1 queries / redundant re-renders, add targeted DB indexes or pagination/debounce, and verify latency or bundle improvement.",
+    });
+  }
+
+  if (/\b(add\s+search|search\s+bar|filter\s+and\s+search)\b/i.test(lower)) {
+    translations.push({
+      phrase: "add search / filter",
+      engineeringMeaning:
+        "Debounced input (`250ms`), case-insensitive server/indexed query with URL-synced state, empty-results state, and clear-filter reset.",
+    });
+  }
+
+  if (/\b(add\s+dark\s+mode|theme\s+toggle|dark\/light)\b/i.test(lower)) {
+    translations.push({
+      phrase: "add dark mode / theme toggle",
+      engineeringMeaning:
+        "CSS custom properties for both themes (tinted neutrals, no pure #000/#fff), `prefers-color-scheme` default, and persisted `localStorage` toggle without flash on load.",
+    });
+  }
+
+  if (/\b(add\s+file\s+upload|upload\s+images?|upload\s+files?)\b/i.test(lower)) {
+    translations.push({
+      phrase: "add file / image upload",
+      engineeringMeaning:
+        "Allowlisted MIME types + extensions, strict byte-size cap, sanitized filenames (never trust client `originalname`), and non-executable upload storage.",
+    });
+  }
+
+  if (/\b(make\s+it\s+real[- ]?time|live\s+updates?|websockets?)\b/i.test(lower)) {
+    translations.push({
+      phrase: "real-time / live updates",
+      engineeringMeaning:
+        "WebSocket or SSE channel with heartbeat/reconnect backoff, clean listener cleanup on unmount, and server-side auth on subscription.",
+    });
+  }
+
+  if (/\b(make\s+it\s+accessible|a11y|accessibility)\b/i.test(lower)) {
+    translations.push({
+      phrase: "make it accessible",
+      engineeringMeaning:
+        "Semantic landmarks (`main`, `nav`), sequential headings (`h1->h2->h3`), visible `:focus-visible` rings, keyboard Escape/Enter handling, and WCAG AA contrast (>=4.5:1).",
+    });
+  }
+
   if (/\b(and\s+so\s+on|etc\.?|stuff\s+like\s+that|kinda|cool|nice)\b/i.test(lower)) {
     translations.push({
       phrase: "vague fillers ('and so on', 'kinda', 'cool')",
@@ -236,6 +312,26 @@ function extractSystems(prompt: string): Record<string, string[]> {
   return buckets;
 }
 
+function detectNeedsFunctionalBackend(prompt: string, platform: DomainPlatform): boolean {
+  const lower = prompt.toLowerCase();
+  const isWebPlatform = platform === "web" || platform === "saas_stack" || platform === "general";
+  if (!isWebPlatform) return false;
+
+  const isPureMaintenance =
+    /^\s*(fix|debug|refactor|clean\s*up|rename|move|optimize|update\s+the\s+css|change\s+the\s+color)\b/i.test(lower);
+  if (isPureMaintenance) return false;
+
+  const explicitlyStatic =
+    /\b(static\s+(site|html|page|mockup|prototype|demo)|mockup\s+only|ui[- ]?only|frontend[- ]?only|no\s+backend|without\s+(a\s+)?backend|wireframe|html[- ]?only|just\s+(the\s+)?(html|css|ui|design|layout))\b/i.test(
+      lower
+    );
+  if (explicitlyStatic) return false;
+
+  return /\b(website|web\s*site|web\s*app|landing\s+page|shop|store|e-?commerce|bakery|restaurant|caf[eé]|salon|clinic|hotel|booking|reservation|checkout|cart|order(s|ing)?|contact\s+form|waitlist|newsletter|dashboard|portal|todo|tracker|crm|blog|forum|marketplace)\b/i.test(
+    lower
+  );
+}
+
 export function diagnosePrompt(prompt: string, workspace: WorkspaceContext): PromptDiagnostics {
   const platform = detectPlatform(prompt, workspace);
   const contradictions = detectContradictions(prompt, platform);
@@ -245,6 +341,11 @@ export function diagnosePrompt(prompt: string, workspace: WorkspaceContext): Pro
   const placeboMatches = detectPlaceboPhrases(prompt);
   const explicitAntiSlop = placeboMatches.some((m) => m.id === "no_ai_slop");
   const needsImprovementTriage = placeboMatches.some((m) => Boolean(m.triggersTriageQuestion));
+  const needsFunctionalBackend = detectNeedsFunctionalBackend(prompt, platform);
+  const isSecurityCritical =
+    /\b(auth|login|sign ?in|register|password|session|jwt|oauth|payment|checkout|stripe|polar|webhook|upload|sql|database|admin|rbac)\b/i.test(
+      prompt
+    );
 
   const buzzwordTranslations: BuzzwordTranslation[] = [
     ...placeboMatches.map(({ phrase, engineeringMeaning }) => ({ phrase, engineeringMeaning })),
@@ -260,6 +361,8 @@ export function diagnosePrompt(prompt: string, workspace: WorkspaceContext): Pro
     buzzwordTranslations,
     explicitAntiSlop,
     needsImprovementTriage,
+    needsFunctionalBackend,
+    isSecurityCritical,
     extractedSystems,
   };
 }
