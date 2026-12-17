@@ -7,13 +7,13 @@ const MARKER_END = "<!-- slop-to-master:end -->";
 
 const AUTO_TRIGGER_RULE_BODY = `## Slop-to-Master Auto-Translator
 
-When the user sends a short, casual, vague, or underspecified coding request (e.g., "make a login page", "fix the navbar", "build me a todo app"):
+When the user sends a short, casual, vague, or underspecified coding request (e.g., "make a login page", "fix the navbar", "build me a todo app") — **OR ANY Blender / 3D / Roblox Studio modeling or game request (even detailed ones)**:
 
-1. **Before editing any files**, call the \`translate_prompt\` tool from the \`slop-to-master\` MCP server with the user's raw prompt and the current workspace path.
+1. **Before editing any files or running Blender/Studio tools**, call the \`translate_prompt\` tool from the \`slop-to-master\` MCP server with the user's raw prompt and the current workspace path.
 2. If \`translate_prompt\` returns \`status: "needs_clarification"\`, ask the user those 1–3 concise multiple-choice questions first. Once they reply, call \`refine_with_answers\` to lock the Master Prompt Contract.
-3. Once the status is \`ready\` (or \`already_clear\`), execute the Master Prompt Contract end-to-end—inspecting existing files first, implementing cleanly, and running the \`VERIFY\` checks before reporting back.
+3. Once the status is \`ready\` (or \`already_clear\`), execute the Master Prompt Contract end-to-end—inspecting existing files first, respecting any Honesty Gate / Asset-Sourcing rules, implementing cleanly, and running the \`VERIFY\` checks before reporting back.
 4. After creating or editing UI/website/code files, run \`audit_slop\` on the target folder and fix any P1/P2 AI-slop findings before presenting the result.
-5. Skip \`translate_prompt\` for simple factual questions or already-detailed specs that explicitly name target files, constraints, and verification steps.`;
+5. Skip \`translate_prompt\` only for simple factual questions or non-3D coding specs that already explicitly name target files, constraints, and verification steps.`;
 
 function assertSafeTargetPath(baseDir: string, targetFile: string): void {
   const resolvedBase = path.resolve(baseDir);

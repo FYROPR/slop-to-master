@@ -32,6 +32,14 @@ function formatVerifyCommands(
     ];
   }
 
+  if (diagnostics.platform === "blender") {
+    return [
+      "Check `get_addon_status` (or note if disabled/timed out) and enforce the Honesty Gate before hand-coding complex photorealistic geometry.",
+      "Run a Python world-space `bound_box` + `recalc_face_normals` audit across all objects (zero interpenetration, zero backwards chairs, zero floating parts, zero inside-out faces).",
+      "Render and visually inspect denoised multi-angle (`front`, `side`, `top`, `3/4`) AND close-up zone camera renders (checking for wavy Subsurf reflections, speckled glass, or clipped wheel arches).",
+    ];
+  }
+
   if (archetype === "video") {
     return [
       "Render the actual `.mp4` output (H.264 `yuv420p`) and verify zero build, runtime, or FFmpeg errors.",
